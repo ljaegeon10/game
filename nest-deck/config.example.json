@@ -5,34 +5,365 @@
   "pc_ip": "",
   "columns": 5,
   "rows": 3,
+  "obs": {
+    "enabled": true,
+    "host": "localhost",
+    "port": 4455,
+    "password": ""
+  },
   "pages": [
     {
+      "id": "main",
       "name": "메인",
       "buttons": [
-        { "label": "마이크", "action": { "type": "mic_toggle" } },
-        { "label": "볼륨 -", "action": { "type": "volume", "step": -5 } },
-        { "label": "볼륨 +", "action": { "type": "volume", "step": 5 } },
-        { "label": "소리 끄기", "action": { "type": "mute_toggle" } },
-        { "label": "재생 / 정지", "action": { "type": "media", "key": "play_pause" } },
-
-        { "label": "이전 곡", "action": { "type": "media", "key": "prev" } },
-        { "label": "다음 곡", "action": { "type": "media", "key": "next" } },
-        { "label": "크롬", "icon": "auto", "action": { "type": "open", "target": "chrome.exe" } },
-        { "label": "파일 탐색기", "icon": "auto", "action": { "type": "open", "target": "explorer.exe" } },
-        { "label": "계산기", "icon": "auto", "action": { "type": "open", "target": "calc.exe" } },
-
-        { "label": "디스코드 음소거", "color": "purple", "action": { "type": "hotkey", "keys": "ctrl+shift+m" } },
-        { "label": "캡처", "action": { "type": "hotkey", "keys": "win+shift+s" } },
-        { "label": "바탕화면", "action": { "type": "hotkey", "keys": "win+d" } },
-        { "label": "작업 관리자", "action": { "type": "hotkey", "keys": "ctrl+shift+esc" } },
-        { "label": "덱 숨기기", "action": { "type": "pause_cast", "minutes": 30 } }
+        {
+          "label": "마이크",
+          "action": {
+            "type": "mic_toggle",
+            "ref": "audio.mic"
+          }
+        },
+        {
+          "label": "볼륨 -",
+          "action": {
+            "type": "volume",
+            "step": -5,
+            "ref": "audio.vol_down"
+          }
+        },
+        {
+          "label": "볼륨 +",
+          "action": {
+            "type": "volume",
+            "step": 5,
+            "ref": "audio.vol_up"
+          }
+        },
+        {
+          "label": "소리 끄기",
+          "action": {
+            "type": "mute_toggle",
+            "ref": "audio.mute"
+          }
+        },
+        {
+          "label": "재생 / 정지",
+          "action": {
+            "type": "media",
+            "key": "play_pause",
+            "ref": "media.play"
+          }
+        },
+        {
+          "label": "디코 마이크",
+          "action": {
+            "type": "hotkey",
+            "keys": "ctrl+shift+m",
+            "focus": "discord.exe",
+            "restore": true,
+            "ref": "discord.mute"
+          },
+          "icon": "svg:mic",
+          "color": "#5865f2"
+        },
+        {
+          "label": "디코 헤드셋",
+          "action": {
+            "type": "hotkey",
+            "keys": "ctrl+shift+d",
+            "focus": "discord.exe",
+            "restore": true,
+            "ref": "discord.deafen"
+          },
+          "icon": "svg:headphones",
+          "color": "#5865f2"
+        },
+        {
+          "label": "화면 공유",
+          "action": {
+            "type": "hotkey",
+            "keys": "ctrl+alt+shift+f15",
+            "focus": "",
+            "restore": false,
+            "ref": "discord.screen"
+          },
+          "icon": "svg:screenShare",
+          "color": "#5865f2"
+        },
+        {
+          "label": "녹화",
+          "action": {
+            "type": "obs",
+            "op": "record_toggle",
+            "ref": "obs.record"
+          }
+        },
+        {
+          "label": "방송",
+          "action": {
+            "type": "obs",
+            "op": "stream_toggle",
+            "ref": "obs.stream"
+          }
+        },
+        {
+          "label": "CPU",
+          "action": {
+            "type": "monitor",
+            "metric": "cpu",
+            "press": "overlay",
+            "ref": "monitor.cpu"
+          }
+        },
+        {
+          "label": "GPU",
+          "action": {
+            "type": "monitor",
+            "metric": "gpu",
+            "press": "overlay",
+            "ref": "monitor.gpu"
+          }
+        },
+        {
+          "label": "RAM",
+          "action": {
+            "type": "monitor",
+            "metric": "ram",
+            "press": "overlay",
+            "ref": "monitor.ram"
+          }
+        },
+        {
+          "label": "자리 비움",
+          "action": {
+            "type": "multi",
+            "ref": "deck.multi",
+            "steps": [
+              {
+                "type": "mic_mute",
+                "ref": "audio.mic_mute"
+              },
+              {
+                "type": "media",
+                "key": "play_pause",
+                "ref": "media.play"
+              },
+              {
+                "type": "delay",
+                "ms": 300,
+                "ref": "deck.delay"
+              },
+              {
+                "type": "system",
+                "op": "lock",
+                "ref": "system.lock"
+              }
+            ]
+          },
+          "icon": "svg:moon"
+        },
+        {
+          "label": "앱",
+          "action": {
+            "type": "folder",
+            "page": "apps",
+            "ref": "deck.folder"
+          }
+        }
       ]
     },
     {
-      "name": "앱",
+      "id": "stream",
+      "name": "방송",
+      "auto_app": "obs64.exe",
       "buttons": [
-        { "label": "유튜브", "color": "red", "action": { "type": "open", "target": "https://www.youtube.com" } },
-        { "label": "다운로드 폴더", "icon": "📁", "action": { "type": "open", "target": "%USERPROFILE%\\Downloads" } }
+        {
+          "label": "녹화",
+          "action": {
+            "type": "obs",
+            "op": "record_toggle",
+            "ref": "obs.record"
+          }
+        },
+        {
+          "label": "방송",
+          "action": {
+            "type": "obs",
+            "op": "stream_toggle",
+            "ref": "obs.stream"
+          }
+        },
+        {
+          "label": "녹화 일시정지",
+          "action": {
+            "type": "obs",
+            "op": "record_pause",
+            "ref": "obs.record_pause"
+          }
+        },
+        {
+          "label": "리플레이 저장",
+          "action": {
+            "type": "obs",
+            "op": "replay_save",
+            "ref": "obs.replay_save"
+          }
+        },
+        {
+          "label": "가상 카메라",
+          "action": {
+            "type": "obs",
+            "op": "vcam_toggle",
+            "ref": "obs.vcam"
+          }
+        },
+        {
+          "label": "마이크",
+          "action": {
+            "type": "mic_toggle",
+            "ref": "audio.mic"
+          }
+        },
+        {
+          "label": "디코 마이크",
+          "action": {
+            "type": "hotkey",
+            "keys": "ctrl+shift+m",
+            "focus": "discord.exe",
+            "restore": true,
+            "ref": "discord.mute"
+          },
+          "icon": "svg:mic",
+          "color": "#5865f2"
+        },
+        {
+          "label": "화면 공유",
+          "action": {
+            "type": "hotkey",
+            "keys": "ctrl+alt+shift+f15",
+            "focus": "",
+            "restore": false,
+            "ref": "discord.screen"
+          },
+          "icon": "svg:screenShare",
+          "color": "#5865f2"
+        },
+        {
+          "label": "CPU",
+          "action": {
+            "type": "monitor",
+            "metric": "cpu",
+            "press": "overlay",
+            "ref": "monitor.cpu"
+          }
+        },
+        {
+          "label": "업로드",
+          "action": {
+            "type": "monitor",
+            "metric": "net_up",
+            "press": "overlay",
+            "ref": "monitor.net_up"
+          }
+        }
+      ]
+    },
+    {
+      "id": "apps",
+      "name": "앱",
+      "folder": true,
+      "buttons": [
+        {
+          "label": "크롬",
+          "action": {
+            "type": "open",
+            "target": "chrome.exe",
+            "ref": "system.open"
+          },
+          "icon": "auto"
+        },
+        {
+          "label": "파일 탐색기",
+          "action": {
+            "type": "open",
+            "target": "explorer.exe",
+            "ref": "system.open"
+          },
+          "icon": "auto"
+        },
+        {
+          "label": "계산기",
+          "action": {
+            "type": "open",
+            "target": "calc.exe",
+            "ref": "system.open"
+          },
+          "icon": "auto"
+        },
+        {
+          "label": "다운로드",
+          "action": {
+            "type": "open",
+            "target": "%USERPROFILE%\\Downloads",
+            "ref": "system.open"
+          }
+        },
+        {
+          "label": "유튜브",
+          "action": {
+            "type": "hub_web",
+            "url": "https://www.youtube.com/watch?v=jfKfPfyJRdk",
+            "mode": "overlay",
+            "minutes": 30,
+            "ref": "hubweb.youtube"
+          },
+          "icon": "svg:play",
+          "color": "red"
+        },
+        {
+          "label": "캡처",
+          "action": {
+            "type": "hotkey",
+            "keys": "win+shift+s",
+            "ref": "system.snip"
+          },
+          "icon": "svg:scissors"
+        },
+        {
+          "label": "바탕화면",
+          "action": {
+            "type": "hotkey",
+            "keys": "win+d",
+            "ref": "system.desktop"
+          },
+          "icon": "svg:monitor"
+        },
+        {
+          "label": "작업 관리자",
+          "action": {
+            "type": "hotkey",
+            "keys": "ctrl+shift+esc",
+            "ref": "system.taskmgr"
+          },
+          "icon": "svg:activity"
+        },
+        {
+          "label": "볼륨 믹서",
+          "action": {
+            "type": "open",
+            "target": "ms-settings:apps-volume",
+            "ref": "system.mixer"
+          },
+          "icon": "svg:sliders"
+        },
+        {
+          "label": "덱 숨기기",
+          "action": {
+            "type": "pause_cast",
+            "minutes": 30,
+            "ref": "deck.hide"
+          }
+        }
       ]
     }
   ]

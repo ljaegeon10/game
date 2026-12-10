@@ -1,3 +1,5 @@
 pychromecast>=14
 pycaw>=20240210
 comtypes>=1.2
+websocket-client>=1.6
+psutil>=5.9

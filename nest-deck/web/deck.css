@@ -1,7 +1,5 @@
 :root {
   --bg: #0b0c0f;
-  --key-top: #24272e;
-  --key-bot: #1a1c21;
   --ink: #eceef2;
   --ink-dim: #8b919c;
   --alert: #e5484d;
@@ -9,58 +7,84 @@
   color-scheme: dark;
 }
 
+/* ---------------------------------------------------------------------------
+   the device: a black faceplate with square LCD keys (size set by Deck.fit)
+   --------------------------------------------------------------------------- */
 .deck-grid {
+  --k: 120px;
+  --gap: 18px;
   display: grid;
-  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows, 3), minmax(0, 1fr));
-  gap: var(--gap, 12px);
+  grid-template-columns: repeat(var(--cols, 5), var(--k));
+  grid-template-rows: repeat(var(--rows, 3), var(--k));
+  gap: var(--gap);
+  justify-content: center;
+  align-content: center;
+}
+.plate {
+  border-radius: calc(var(--k) * .28);
+  background:
+    radial-gradient(120% 140% at 50% -20%, #1a1c21 0%, #0a0b0d 55%, #050506 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .06),
+    inset 0 0 0 1px rgba(255, 255, 255, .025),
+    0 20px 50px rgba(0, 0, 0, .55);
 }
 
 .key {
   --accent: #cfd4dc;
-  --tint: transparent;
+  --tint: rgba(207, 212, 220, .14);
   position: relative;
   container-type: size;
-  min-width: 0;
-  min-height: 0;
-  border-radius: var(--radius, 18px);
+  width: var(--k);
+  height: var(--k);
+  border-radius: 16%;
+  overflow: hidden;
+  color: #fff;
   background:
-    linear-gradient(var(--tint), var(--tint)),
-    linear-gradient(180deg, var(--key-top), var(--key-bot));
+    radial-gradient(95% 80% at 50% 38%, var(--tint) 0%, transparent 72%),
+    linear-gradient(180deg, #17191d 0%, #0c0d10 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .07),
-    inset 0 0 0 1px rgba(255, 255, 255, .03),
-    0 3px 0 rgba(0, 0, 0, .55);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7cqh;
-  color: var(--ink);
+    0 0 0 calc(var(--k) * .028) #000,
+    0 0 0 calc(var(--k) * .028 + 1px) rgba(255, 255, 255, .06),
+    0 calc(var(--k) * .035) 0 calc(var(--k) * .02) #000,
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    inset 0 calc(var(--k) * -.03) calc(var(--k) * .06) rgba(0, 0, 0, .6);
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: none;
-  overflow: hidden;
-  transition: transform .09s ease, filter .09s ease, background .25s ease, box-shadow .09s ease;
+  transition: transform .08s ease, filter .08s ease, box-shadow .08s ease, background .2s ease;
+}
+/* glass over the LCD */
+.key::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(170deg, rgba(255, 255, 255, .09) 0%, rgba(255, 255, 255, .02) 38%, transparent 40%);
+  z-index: 3;
 }
 
 .key .ic {
-  height: 40cqh;
-  width: 40cqh;
-  max-width: 70cqw;
-  max-height: 70cqw;
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: 50cqh;
+  height: 50cqh;
+  transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
   color: var(--accent);
-  flex: none;
+  filter: drop-shadow(0 0 6cqh color-mix(in srgb, var(--accent) 35%, transparent));
 }
+.key.nolabel .ic { top: 50%; width: 58cqh; height: 58cqh; }
 .key .ic svg {
   width: 100%;
   height: 100%;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -68,89 +92,182 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45));
+  filter: drop-shadow(0 2cqh 3cqh rgba(0, 0, 0, .6));
 }
-.key .ic .glyph {
-  font-size: 34cqh;
-  line-height: 1;
-}
+.key .ic .glyph { font-size: 44cqh; line-height: 1; }
 .key .ic .letter {
   width: 100%;
   height: 100%;
   border-radius: 24%;
   display: grid;
   place-items: center;
-  font-weight: 700;
-  font-size: 22cqh;
+  font-weight: 800;
+  font-size: 26cqh;
   color: #0b0c0f;
   background: var(--accent);
 }
 
+/* title text, like a Stream Deck key title: white with a dark outline */
 .key .lb {
-  font-size: clamp(10px, 12.5cqh, 24px);
-  font-weight: 600;
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 7%;
+  z-index: 2;
+  text-align: center;
+  font-size: clamp(9px, 13.5cqh, 26px);
+  font-weight: 700;
   letter-spacing: -.01em;
-  max-width: 88%;
+  line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.15;
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, .8);
 }
 
 .key .meter {
   position: absolute;
   left: 14%;
   right: 14%;
-  bottom: 8cqh;
-  height: 3.2cqh;
+  bottom: 6cqh;
+  height: 3.5cqh;
   min-height: 3px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .12);
   overflow: hidden;
+  z-index: 2;
 }
-.key .meter i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-  transition: width .2s ease;
-}
-.key.has-meter .ic,
-.key.has-meter .lb { transform: translateY(-4cqh); }
+.key .meter i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .2s ease; }
+.key.has-meter .lb { bottom: 13cqh; }
+.key.has-meter .ic { top: 38%; width: 44cqh; height: 44cqh; }
 
-.key .badge {
+.key .badge,
+.key .corner {
   position: absolute;
   top: 7cqh;
-  right: 8cqw;
-  font-size: clamp(9px, 9cqh, 16px);
-  font-weight: 700;
-  color: var(--ink-dim);
+  right: 7cqh;
+  z-index: 2;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, .75);
+  text-shadow: 0 1px 2px #000;
 }
+.key .badge { font-size: clamp(8px, 10cqh, 18px); }
+.key .corner {
+  min-width: 15cqh;
+  height: 15cqh;
+  padding: 0 3cqh;
+  box-sizing: border-box;
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  font-size: clamp(8px, 9cqh, 15px);
+  background: rgba(0, 0, 0, .55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.key .corner svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.key .corner.hold { font-size: clamp(7px, 7cqh, 12px); letter-spacing: .05em; }
 
+/* states: the whole LCD lights up like a toggled Stream Deck key */
 .key.alert {
-  --accent: #ffb3b6;
-  --tint: rgba(229, 72, 77, .42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .1),
-    inset 0 0 0 1px rgba(229, 72, 77, .55),
-    0 3px 0 rgba(0, 0, 0, .55),
-    0 0 18px rgba(229, 72, 77, .25);
+  --accent: #fff;
+  background:
+    radial-gradient(95% 80% at 50% 35%, #ff5a60 0%, transparent 80%),
+    linear-gradient(180deg, #c62f36 0%, #6e1217 100%);
 }
+.key.alert .ic { filter: drop-shadow(0 2cqh 4cqh rgba(0, 0, 0, .45)); }
+.key.active {
+  --accent: #fff;
+  background:
+    radial-gradient(95% 80% at 50% 35%, #7d98ff 0%, transparent 80%),
+    linear-gradient(180deg, #3f5fd8 0%, #1b2a6e 100%);
+}
+.key.active .ic { filter: drop-shadow(0 2cqh 4cqh rgba(0, 0, 0, .45)); }
+.key.offline { filter: grayscale(1) brightness(.55); }
+.key.dim .ic, .key.dim .lb { opacity: .4; }
 
+/* a physical press */
 .key.down {
-  transform: translateY(2px) scale(.95);
-  filter: brightness(1.4);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 1px 0 rgba(0, 0, 0, .55);
+  transform: translateY(calc(var(--k) * .02)) scale(.955);
+  filter: brightness(1.35);
+  box-shadow:
+    0 0 0 calc(var(--k) * .028) #000,
+    0 0 0 calc(var(--k) * .028 + 1px) rgba(255, 255, 255, .06),
+    0 calc(var(--k) * .01) 0 calc(var(--k) * .02) #000,
+    inset 0 calc(var(--k) * .02) calc(var(--k) * .06) rgba(0, 0, 0, .7);
 }
 .key.fail { animation: deck-shake .32s ease; }
 @keyframes deck-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
+  0%, 100% { translate: 0; }
+  25% { translate: -5px; }
+  75% { translate: 5px; }
 }
 
+/* an unlit key */
 .key.empty {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .035);
+  background: linear-gradient(180deg, #0e0f12, #08090b);
+  box-shadow:
+    0 0 0 calc(var(--k) * .028) #000,
+    0 0 0 calc(var(--k) * .028 + 1px) rgba(255, 255, 255, .04),
+    0 calc(var(--k) * .035) 0 calc(var(--k) * .02) #000,
+    inset 0 1px 0 rgba(255, 255, 255, .05);
 }
+.key.empty::after { opacity: .5; }
+
+/* monitor keys: live value + graph */
+.key.mon { --accent: #7fd1ae; }
+.key.mon .mon-top {
+  position: absolute;
+  left: 9cqw;
+  right: 9cqw;
+  top: 9cqh;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 5cqw;
+  font-size: clamp(8px, 11cqh, 20px);
+  font-weight: 700;
+  color: rgba(255, 255, 255, .7);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.key.mon .mon-top svg { width: 13cqh; height: 13cqh; flex: none; fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.key.mon .mon-val {
+  position: absolute;
+  left: 9cqw;
+  right: 6cqw;
+  top: 27cqh;
+  z-index: 2;
+  font-size: clamp(12px, 27cqh, 56px);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+}
+.key.mon .mon-sub {
+  position: absolute;
+  left: 9cqw;
+  right: 6cqw;
+  top: 58cqh;
+  z-index: 2;
+  font-size: clamp(7px, 9.5cqh, 16px);
+  font-weight: 600;
+  color: rgba(255, 255, 255, .6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.key .spark { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 40%; z-index: 1; }
+.key .spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.8; vector-effect: non-scaling-stroke; }
+.key .spark polygon { fill: var(--accent); opacity: .16; }
+.key.mon.alert { --accent: #fff; }
+
+/* lit keys: glyph and graphs turn white whatever the key's colour */
+.key.alert .ic, .key.active .ic, .key.alert .mon-top svg { color: #fff; stroke: #fff; }
+.key.alert .ic svg, .key.active .ic svg { stroke: #fff; }
+.key.alert .meter i, .key.active .meter i { background: #fff; }
+.key.alert .spark polyline { stroke: #fff; }
+.key.alert .spark polygon { fill: #fff; }

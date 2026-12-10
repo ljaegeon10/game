@@ -26,111 +26,60 @@
     gap: 1.8vh;
   }
 
-  header {
-    display: flex;
-    align-items: center;
-    gap: 2vw;
-    height: 6.5vh;
-    min-height: 26px;
-  }
-  .clock {
-    font-size: 4.6vh;
-    font-weight: 500;
-    letter-spacing: -.02em;
-    font-variant-numeric: tabular-nums;
-  }
-  .date {
-    font-size: 2.6vh;
-    color: var(--ink-dim);
-  }
+  header { display: flex; align-items: center; gap: 2vw; height: 6.5vh; min-height: 26px; }
+  .clock { font-size: 4.6vh; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .date { font-size: 2.6vh; color: var(--ink-dim); }
   .spacer { flex: 1; }
-  .chip {
-    display: flex;
-    align-items: center;
-    gap: .6vw;
-    font-size: 2.6vh;
-    color: var(--ink-dim);
-    font-variant-numeric: tabular-nums;
-  }
-  .chip svg {
-    width: 3.2vh;
-    height: 3.2vh;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
+  .chip { display: flex; align-items: center; gap: .6vw; font-size: 2.6vh; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+  .chip svg { width: 3.2vh; height: 3.2vh; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .chip.alert { color: #ff8e92; }
-  .dot {
-    width: 1.3vh;
-    height: 1.3vh;
-    border-radius: 50%;
-    background: var(--ok);
-    box-shadow: 0 0 8px rgba(48, 164, 108, .6);
-  }
+  .chip.rec { color: #ff8e92; font-weight: 700; }
+  .chip.rec::before { content: ""; width: 1.4vh; height: 1.4vh; border-radius: 50%; background: #ff5a60; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .dot { width: 1.3vh; height: 1.3vh; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px rgba(48, 164, 108, .6); }
   .dot.off { background: var(--alert); box-shadow: 0 0 8px rgba(229, 72, 77, .6); }
 
-  #grid {
-    --gap: 1.8vh;
-    --radius: 2.6vh;
-    min-height: 0;
-  }
+  #grid { min-height: 0; padding: 2.6vh 2.4vw; }
 
-  footer {
-    display: flex;
-    justify-content: center;
-    gap: 1.2vw;
-    height: 4.6vh;
-    min-height: 18px;
-  }
+  footer { display: flex; justify-content: center; gap: 1.2vw; height: 4.6vh; min-height: 18px; }
   footer:empty { display: none; }
   .tab {
-    padding: 0 2.2vw;
-    border-radius: 99px;
-    display: grid;
-    place-items: center;
-    font-size: 2.4vh;
-    font-weight: 600;
-    color: var(--ink-dim);
-    background: rgba(255, 255, 255, .04);
+    padding: 0 2.2vw; border-radius: 99px; display: flex; align-items: center; gap: .6vw;
+    font-size: 2.4vh; font-weight: 600; color: var(--ink-dim); background: rgba(255, 255, 255, .04);
   }
   .tab.on { color: #0b0c0f; background: #e6e8ec; }
+  .tab svg { width: 2.6vh; height: 2.6vh; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .tab.back { color: var(--ink); background: rgba(255, 255, 255, .1); }
 
   #toast {
-    position: fixed;
-    left: 50%;
-    bottom: 9vh;
-    transform: translate(-50%, 20px);
-    padding: 1.4vh 2.4vw;
-    border-radius: 99px;
-    background: #2a1416;
-    color: #ffb3b6;
-    font-size: 2.6vh;
-    box-shadow: 0 0 0 1px rgba(229, 72, 77, .45);
-    opacity: 0;
-    transition: opacity .2s, transform .2s;
-    pointer-events: none;
-    max-width: 80vw;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    position: fixed; left: 50%; bottom: 9vh; transform: translate(-50%, 20px);
+    padding: 1.4vh 2.4vw; border-radius: 99px; background: #2a1416; color: #ffb3b6; font-size: 2.6vh;
+    box-shadow: 0 0 0 1px rgba(229, 72, 77, .45); opacity: 0; transition: opacity .2s, transform .2s;
+    pointer-events: none; max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 30;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.info { background: #14202a; color: #b9d8ff; box-shadow: 0 0 0 1px rgba(110, 143, 255, .45); }
 
   #offline {
-    position: fixed;
-    inset: 0;
-    display: none;
-    place-items: center;
-    background: rgba(11, 12, 15, .88);
-    text-align: center;
-    font-size: 3.4vh;
-    color: var(--ink-dim);
-    line-height: 1.6;
+    position: fixed; inset: 0; display: none; place-items: center; background: rgba(11, 12, 15, .88);
+    text-align: center; font-size: 3.4vh; color: var(--ink-dim); line-height: 1.6; z-index: 40;
   }
   #offline b { display: block; color: var(--ink); font-size: 4.4vh; font-weight: 600; }
   body.offline #offline { display: grid; }
+
+  /* overlays: web page and big monitor */
+  .overlay { position: fixed; inset: 0; background: var(--bg); display: none; flex-direction: column; z-index: 20; }
+  .overlay.open { display: flex; }
+  .ov-bar { display: flex; align-items: center; gap: 1.6vw; padding: 1.6vh 2vw; height: 7vh; box-sizing: content-box; }
+  .ov-title { flex: 1; font-size: 2.8vh; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ov-close {
+    display: flex; align-items: center; gap: .8vw; padding: 0 2.4vw; height: 6.4vh; border-radius: 99px;
+    background: #e6e8ec; color: #0b0c0f; font-size: 2.6vh; font-weight: 700;
+  }
+  .ov-close svg { width: 3vh; height: 3vh; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+  #webFrame { flex: 1; border: 0; width: 100%; background: #fff; }
+
+  #monGrid { flex: 1; min-height: 0; margin: 0 2.4vw 2.4vh; padding: 2.4vh; }
 </style>
 </head>
 <body>
@@ -138,12 +87,23 @@
   <div class="clock" id="clock">--:--</div>
   <div class="date" id="date"></div>
   <div class="spacer"></div>
+  <div class="chip" id="obsChip"></div>
   <div class="chip" id="micChip"></div>
   <div class="chip" id="volChip"></div>
   <div class="dot" id="link"></div>
 </header>
-<main id="grid" class="deck-grid"></main>
+<main id="grid" class="deck-grid plate"></main>
 <footer id="tabs"></footer>
+
+<div class="overlay" id="webOv">
+  <div class="ov-bar"><div class="ov-title" id="webTitle"></div><div class="ov-close" data-close="webOv"></div></div>
+  <iframe id="webFrame" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+<div class="overlay" id="monOv">
+  <div class="ov-bar"><div class="ov-title">시스템 모니터</div><div class="ov-close" data-close="monOv"></div></div>
+  <div id="monGrid" class="deck-grid plate"></div>
+</div>
+
 <div id="toast"></div>
 <div id="offline"><div><b>PC와 연결이 끊겼어요</b>PC에서 Nest Deck 이 켜져 있는지 확인하세요</div></div>
 
@@ -152,9 +112,15 @@
 (() => {
   const KEY = new URLSearchParams(location.search).get('k') || '';
   const q = (p) => p + (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(KEY);
-  const grid = document.getElementById('grid');
-  const tabs = document.getElementById('tabs');
-  let cfg = null, state = {}, page = 0, rev = null, lastOk = Date.now();
+  const $ = (id) => document.getElementById(id);
+  const grid = $('grid'), tabs = $('tabs');
+  let cfg = null, state = {}, rev = null, lastOk = Date.now();
+  let pageId = null;           // page on screen
+  let stack = [];              // folders entered: page ids to go back to
+  let autoFrom = null;         // page to return to after an app-triggered page
+  const history = {};          // monitor values, newest last
+  const iconUrl = (qs) => q('/api/icon?' + qs);
+  document.querySelectorAll('[data-close]').forEach((b) => { b.innerHTML = Deck.svg('x') + '닫기'; });
 
   // ---------- data ----------
   async function api(path, body) {
@@ -165,9 +131,13 @@
     return res.json();
   }
 
+  const pageById = (id) => cfg.pages.find((p) => p.id === id);
+  const mainPages = () => cfg.pages.filter((p) => !p.folder);
+  const page = () => pageById(pageId) || mainPages()[0] || cfg.pages[0];
+
   async function loadConfig() {
     cfg = await api('/api/config');
-    page = Math.min(page, cfg.pages.length - 1);
+    if (!pageById(pageId)) { pageId = (mainPages()[0] || cfg.pages[0]).id; stack = []; }
     buildGrid();
   }
 
@@ -180,131 +150,222 @@
       rev = s.rev;
       setState(s);
     } catch (e) {
-      document.getElementById('link').className = 'dot off';
+      $('link').className = 'dot off';
       if (Date.now() - lastOk > 20000) document.body.classList.add('offline');
     }
   }
 
   function setState(s) {
     state = s;
+    if (s.sys) {
+      for (const [k, v] of Object.entries(s.sys)) {
+        if (typeof v !== 'number' || k === 't') continue;
+        (history[k] = history[k] || []).push(v);
+        if (history[k].length > 60) history[k].shift();
+      }
+    }
+    autoPage(s.fg || '');
     refreshKeys();
-    const mic = document.getElementById('micChip');
+    if ($('monOv').classList.contains('open')) drawMonitor();
+    const mic = $('micChip');
     mic.className = 'chip' + (s.mic_muted ? ' alert' : '');
-    mic.innerHTML = s.mic_muted === null || s.mic_muted === undefined ? ''
-      : Deck.svg(s.mic_muted ? 'micOff' : 'mic') + (s.mic_muted ? '꺼짐' : '');
-    const vol = document.getElementById('volChip');
-    vol.innerHTML = typeof s.volume === 'number'
-      ? Deck.svg(s.muted ? 'volX' : 'vol') + (s.muted ? '꺼짐' : s.volume) : '';
-    document.getElementById('link').className = 'dot';
+    mic.innerHTML = s.mic_muted == null ? '' : Deck.svg(s.mic_muted ? 'micOff' : 'mic') + (s.mic_muted ? '꺼짐' : '');
+    $('volChip').innerHTML = typeof s.volume === 'number' ? Deck.svg(s.muted ? 'volX' : 'vol') + (s.muted ? '꺼짐' : s.volume) : '';
+    const o = s.obs || {};
+    const chip = $('obsChip');
+    chip.className = 'chip' + (o.recording || o.streaming ? ' rec' : '');
+    chip.textContent = o.streaming ? (o.recording ? '방송 · 녹화' : '방송 중') : o.recording ? (o.rec_paused ? '녹화 일시정지' : '녹화 중') : '';
+    $('link').className = 'dot';
+  }
+
+  // switch to a page set to follow an app (OBS in front → OBS page), and back again
+  function autoPage(fg) {
+    if (!cfg || !fg) return;
+    const match = cfg.pages.find((p) => p.auto_app && p.auto_app.toLowerCase().split(/[,;\s]+/).filter(Boolean).includes(fg));
+    if (match && match.id !== pageId) {
+      if (!autoFrom) autoFrom = pageId;
+      pageId = match.id; stack = []; buildGrid();
+    } else if (!match && autoFrom) {
+      const back = autoFrom; autoFrom = null;
+      if (pageById(back)) { pageId = back; stack = []; buildGrid(); }
+    }
   }
 
   // ---------- render ----------
+  const sig = {};
   function buildGrid() {
-    grid.style.setProperty('--cols', cfg.columns);
-    grid.style.setProperty('--rows', cfg.rows);
+    Deck.fit(grid, cfg.columns, cfg.rows);
     grid.innerHTML = '';
-    const buttons = cfg.pages[page].buttons;
     for (let i = 0; i < cfg.columns * cfg.rows; i++) {
       const el = document.createElement('div');
       el.dataset.i = i;
       grid.appendChild(el);
     }
-    refreshKeys(true);
-    tabs.innerHTML = cfg.pages.length < 2 ? '' : cfg.pages.map((p, i) =>
-      `<div class="tab${i === page ? ' on' : ''}" data-p="${i}">${Deck.esc(p.name)}</div>`).join('');
+    for (const k in sig) delete sig[k];
+    refreshKeys();
+    const p = page();
+    if (p.folder) {
+      tabs.innerHTML = `<div class="tab back" data-back="1">${Deck.svg('arrowLeft')}뒤로</div><div class="tab on">${Deck.svg('folder')}${Deck.esc(p.name)}</div>`;
+    } else {
+      const mains = mainPages();
+      tabs.innerHTML = mains.length < 2 ? '' : mains.map((m) =>
+        `<div class="tab${m.id === p.id ? ' on' : ''}" data-p="${m.id}">${Deck.esc(m.name)}</div>`).join('');
+    }
   }
 
-  const sig = {};
-  function refreshKeys(force) {
+  function refreshKeys() {
     if (!cfg) return;
-    const buttons = cfg.pages[page].buttons;
+    const buttons = page().buttons;
     for (const el of grid.children) {
-      const b = buttons[+el.dataset.i] || null;
-      // only redraw keys whose look changed (keeps icons from flickering)
-      const t = b && b.action && b.action.type;
-      const s = JSON.stringify([page, b,
-        t === 'mic_toggle' ? state.mic_muted : 0,
-        (t === 'volume' || t === 'mute_toggle') ? [state.volume, state.muted] : 0]);
-      if (!force && sig[el.dataset.i] === s) continue;
-      sig[el.dataset.i] = s;
+      const i = +el.dataset.i;
+      const b = buttons[i] || null;
+      const s = page().id + Deck.signature(b, state);
+      if (sig[i] === s) continue;
+      sig[i] = s;
       const down = el.classList.contains('down');
-      Deck.renderKey(el, b, { state, iconUrl: (t) => q('/api/icon?t=' + encodeURIComponent(t)) });
-      el.dataset.i = el.dataset.i;
+      Deck.renderKey(el, b, { state, iconUrl, history });
       if (down) el.classList.add('down');
     }
   }
 
-  function goPage(p) {
+  function goPage(target) {
     if (!cfg) return;
-    const n = cfg.pages.length;
-    page = ((p % n) + n) % n;
+    autoFrom = null;
+    const mains = mainPages();
+    const idx = mains.findIndex((p) => p.id === page().id);
+    let next;
+    if (target === 'next') next = mains[(idx + 1) % mains.length];
+    else if (target === 'prev') next = mains[(idx - 1 + mains.length) % mains.length];
+    else next = pageById(target) || (/^\d+$/.test(String(target)) ? cfg.pages[+target] : null);
+    if (!next) return;
+    if (!next.folder) stack = [];
+    pageId = next.id;
     buildGrid();
   }
 
+  function openFolder(id) {
+    if (!pageById(id)) { toast('폴더가 비어 있어요'); return; }
+    stack.push(pageId); pageId = id; buildGrid();
+  }
+  function back() {
+    pageId = stack.pop() || (mainPages()[0] || cfg.pages[0]).id; buildGrid();
+  }
+
   let toastTimer;
-  function toast(msg) {
-    const t = document.getElementById('toast');
+  function toast(msg, info) {
+    const t = $('toast');
     t.textContent = msg;
-    t.classList.add('show');
+    t.className = 'show' + (info ? ' info' : '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => { t.className = info ? 'info' : ''; }, 2600);
+  }
+
+  // ---------- overlays ----------
+  function openWeb(url) {
+    const src = Deck.youtubeEmbed(url);
+    $('webTitle').textContent = url;
+    $('webFrame').src = src;
+    $('webOv').classList.add('open');
+  }
+  function closeOverlay(id) {
+    $(id).classList.remove('open');
+    if (id === 'webOv') $('webFrame').src = 'about:blank';
+  }
+  function drawMonitor() {
+    const box = $('monGrid');
+    const metrics = Object.keys(Deck.METRICS).filter((m) => state.sys && state.sys[m] != null);
+    if (box.children.length !== metrics.length) {
+      box.innerHTML = metrics.map(() => '<div></div>').join('');
+      Deck.fit(box, Math.min(4, metrics.length || 1), Math.max(1, Math.ceil(metrics.length / 4)));
+    }
+    metrics.forEach((m, i) => Deck.renderKey(box.children[i], { label: Deck.METRICS[m].name, action: { type: 'monitor', metric: m } }, { state, history }));
   }
 
   // ---------- pressing ----------
-  async function press(i, el) {
-    const b = cfg.pages[page].buttons[i];
-    if (!b) return;
-    const a = b.action;
-    if (a.type === 'page') {
-      if (a.page === 'next') goPage(page + 1);
-      else if (a.page === 'prev') goPage(page - 1);
-      else goPage(Number(a.page) || 0);
-      return;
-    }
+  const curPage = () => page().id;
+  async function send(i, el, phase) {
     try {
-      const r = await api('/api/press', { page, index: i });
+      const r = await api('/api/press', { page: curPage(), index: i, phase });
       if (r.state) setState(r.state);
       if (!r.ok) { toast(r.error || '실패했어요'); fail(el); }
     } catch (e) {
       toast('PC에 닿지 않아요'); fail(el);
     }
   }
-  function fail(el) {
-    el.classList.remove('fail'); void el.offsetWidth; el.classList.add('fail');
-  }
 
-  // one gesture model for touch, mouse and pen: tap = press, horizontal swipe = page
+  function press(i, el) {
+    const b = page().buttons[i];
+    if (!b) return;
+    const a = b.action || {};
+    if (a.type === 'page') return goPage(a.page);
+    if (a.type === 'folder') return openFolder(a.page);
+    if (a.type === 'hub_web' && a.mode !== 'full') {
+      if (!/^https?:\/\//.test(a.url || '')) return toast('주소가 비어 있어요');
+      return openWeb(a.url);
+    }
+    if (a.type === 'monitor' && (a.press || 'overlay') === 'overlay') {
+      $('monOv').classList.add('open'); $('monGrid').innerHTML = ''; drawMonitor(); return;
+    }
+    if (a.type === 'monitor' && a.press === 'none') return;
+    if (a.type === 'multi') toast('매크로 실행', true);
+    send(i, el, 'tap');
+  }
+  function fail(el) { el.classList.remove('fail'); void el.offsetWidth; el.classList.add('fail'); }
+
+  // one gesture model for touch, mouse and pen: tap = press, horizontal swipe = page,
+  // and keys set to "hold" send down/up (push-to-talk)
   let start = null;
+  const isHold = (key) => {
+    if (!key || key.classList.contains('empty') || !key.closest('#grid')) return false;
+    const b = page().buttons[+key.dataset.i];
+    return !!(b && b.action && b.action.hold);
+  };
   const down = (x, y, target) => {
-    const key = target.closest && target.closest('.key');
-    start = { x, y, key, t: Date.now() };
+    const key = target.closest && target.closest('#grid .key');
+    start = { x, y, key, hold: isHold(key) };
     if (key && !key.classList.contains('empty')) key.classList.add('down');
+    if (start.hold) send(+key.dataset.i, key, 'down');
   };
   const move = (x, y) => {
-    if (start && start.key && Math.hypot(x - start.x, y - start.y) > 24) start.key.classList.remove('down');
+    if (start && start.key && !start.hold && Math.hypot(x - start.x, y - start.y) > 24) start.key.classList.remove('down');
   };
   const up = (x, y, target) => {
     if (!start) return;
     const s = start; start = null;
     if (s.key) s.key.classList.remove('down');
+    if (s.hold) { send(+s.key.dataset.i, s.key, 'up'); return; }
+    const close = target.closest && target.closest('[data-close]');
+    if (close) { closeOverlay(close.dataset.close); return; }
+    if ($('monOv').classList.contains('open') && target.closest && target.closest('#monOv')) return;
+    if ($('webOv').classList.contains('open')) return;
     const dx = x - s.x, dy = y - s.y;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { goPage(page + (dx < 0 ? 1 : -1)); return; }
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (page().folder) back(); else goPage(dx < 0 ? 'next' : 'prev');
+      return;
+    }
     if (Math.hypot(dx, dy) > 24) return;
     const tab = target.closest && target.closest('.tab');
-    if (tab) { goPage(+tab.dataset.p); return; }
+    if (tab && tab.dataset.back) { back(); return; }
+    if (tab && tab.dataset.p) { goPage(tab.dataset.p); return; }
     if (s.key && !s.key.classList.contains('empty')) press(+s.key.dataset.i, s.key);
+  };
+  const cancel = () => {
+    if (start && start.hold) send(+start.key.dataset.i, start.key, 'up');
+    if (start && start.key) start.key.classList.remove('down');
+    start = null;
   };
 
   if (window.PointerEvent) {
     document.addEventListener('pointerdown', (e) => down(e.clientX, e.clientY, e.target));
     document.addEventListener('pointermove', (e) => move(e.clientX, e.clientY));
     document.addEventListener('pointerup', (e) => up(e.clientX, e.clientY, e.target));
-    document.addEventListener('pointercancel', () => { if (start && start.key) start.key.classList.remove('down'); start = null; });
+    document.addEventListener('pointercancel', cancel);
   } else {
     const p = (e) => (e.changedTouches ? e.changedTouches[0] : e);
     document.addEventListener('touchstart', (e) => { const t = p(e); down(t.clientX, t.clientY, e.target); }, { passive: true });
     document.addEventListener('touchmove', (e) => { const t = p(e); move(t.clientX, t.clientY); }, { passive: true });
     document.addEventListener('touchend', (e) => { const t = p(e); up(t.clientX, t.clientY, document.elementFromPoint(t.clientX, t.clientY) || e.target); });
+    document.addEventListener('touchcancel', cancel);
     document.addEventListener('mousedown', (e) => down(e.clientX, e.clientY, e.target));
     document.addEventListener('mouseup', (e) => up(e.clientX, e.clientY, e.target));
   }
@@ -314,17 +375,21 @@
   const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
   function tick() {
     const d = new Date();
-    document.getElementById('clock').textContent =
-      String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    document.getElementById('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
+    $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
   }
+
+  window.addEventListener('resize', () => {
+    if (cfg) Deck.fit(grid, cfg.columns, cfg.rows);
+    const box = $('monGrid'); if (box.children.length) Deck.fit(box, Math.min(4, box.children.length), Math.ceil(box.children.length / 4));
+  });
 
   // ---------- go ----------
   tick(); setInterval(tick, 5000);
   (async function boot() {
     try { await loadConfig(); await poll(); }
     catch (e) { document.body.classList.add('offline'); setTimeout(boot, 3000); return; }
-    setInterval(poll, 1500);
+    setInterval(poll, 1000);
   })();
 })();
 </script>

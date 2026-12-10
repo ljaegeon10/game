@@ -213,21 +213,269 @@ def parse_combo(combo: str) -> list[int]:
     return keys
 
 
-def send_combo(combo: str) -> None:
-    keys = parse_combo(combo)
-    if not IS_WIN:
-        print(f"[fake] 키 입력: {combo}")
-        return
+def _key_event(vk: int, up: bool) -> None:
     import ctypes
 
     user32 = ctypes.windll.user32
-    KEYUP, EXT = 0x0002, 0x0001
+    scan = user32.MapVirtualKeyW(vk, 0)
+    flags = (0x0001 if vk in EXTENDED else 0) | (0x0002 if up else 0)
+    user32.keybd_event(vk, scan, flags, 0)
+
+
+def keys_down(combo: str) -> None:
+    keys = parse_combo(combo)
+    if not IS_WIN:
+        print(f"[fake] 키 누름: {combo}")
+        return
     for vk in keys:
-        user32.keybd_event(vk, 0, EXT if vk in EXTENDED else 0, 0)
+        _key_event(vk, False)
         time.sleep(0.01)
+
+
+def keys_up(combo: str) -> None:
+    keys = parse_combo(combo)
+    if not IS_WIN:
+        print(f"[fake] 키 뗌: {combo}")
+        return
     for vk in reversed(keys):
-        user32.keybd_event(vk, 0, (EXT if vk in EXTENDED else 0) | KEYUP, 0)
+        _key_event(vk, True)
         time.sleep(0.01)
+
+
+def send_combo(combo: str) -> None:
+    parse_combo(combo)  # validate before pressing anything
+    if not IS_WIN:
+        print(f"[fake] 키 입력: {combo}")
+        return
+    keys_down(combo)
+    time.sleep(0.03)
+    keys_up(combo)
+
+
+def type_text(text: str) -> None:
+    """Types any text (Korean included) into the focused window."""
+    if not IS_WIN:
+        print(f"[fake] 글자 입력: {text!r}")
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class KEYBDINPUT(ctypes.Structure):
+        _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD), ("dwFlags", wintypes.DWORD),
+                    ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+
+    class MOUSEINPUT(ctypes.Structure):
+        _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
+                    ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+
+    class _U(ctypes.Union):
+        _fields_ = [("ki", KEYBDINPUT), ("mi", MOUSEINPUT)]
+
+    class INPUT(ctypes.Structure):
+        _fields_ = [("type", wintypes.DWORD), ("u", _U)]
+
+    send = ctypes.windll.user32.SendInput
+    UNICODE, KEYUP = 0x0004, 0x0002
+
+    def unit(code: int, up: bool) -> INPUT:
+        i = INPUT(type=1)
+        i.u.ki = KEYBDINPUT(0, code, UNICODE | (KEYUP if up else 0), 0, 0)
+        return i
+
+    for line_no, line in enumerate(text.replace("\r\n", "\n").split("\n")):
+        if line_no:
+            send_combo("enter")
+        data = line.encode("utf-16-le")
+        codes = [int.from_bytes(data[i:i + 2], "little") for i in range(0, len(data), 2)]
+        for code in codes:
+            arr = (INPUT * 2)(unit(code, False), unit(code, True))
+            send(2, arr, ctypes.sizeof(INPUT))
+            time.sleep(0.004)
+
+
+# ----------------------------------------------------------------------------
+# windows (which app is in front, bringing an app forward)
+# ----------------------------------------------------------------------------
+if IS_WIN:
+    import ctypes
+    from ctypes import wintypes
+
+    _u32 = ctypes.windll.user32
+    _k32 = ctypes.windll.kernel32
+    _u32.GetForegroundWindow.restype = wintypes.HWND
+    _u32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    _u32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    _u32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    _u32.BringWindowToTop.argtypes = [wintypes.HWND]
+    _u32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    _u32.IsIconic.argtypes = [wintypes.HWND]
+    _u32.IsWindowVisible.argtypes = [wintypes.HWND]
+    _u32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    _u32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    _u32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+    _u32.GetWindow.restype = wintypes.HWND
+    _u32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+    _u32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    _k32.OpenProcess.restype = wintypes.HANDLE
+    _k32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                                                ctypes.POINTER(wintypes.DWORD)]
+    _k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    _ENUM = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+
+def _exe_of(hwnd) -> str:
+    pid = wintypes.DWORD()
+    _u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    handle = _k32.OpenProcess(0x1000, False, pid.value)  # QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ""
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        size = wintypes.DWORD(1024)
+        if _k32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size)):
+            return buf.value
+        return ""
+    finally:
+        _k32.CloseHandle(handle)
+
+
+def foreground_exe() -> str:
+    """File name (lower case) of the app in front, e.g. 'obs64.exe'."""
+    if not IS_WIN:
+        return os.environ.get("NESTDECK_FAKE_FG", "")
+    hwnd = _u32.GetForegroundWindow()
+    return os.path.basename(_exe_of(hwnd)).lower() if hwnd else ""
+
+
+def app_windows() -> list[dict]:
+    """Visible top-level app windows: [{hwnd, exe, path, title}]."""
+    if not IS_WIN:
+        return [{"hwnd": 1, "exe": "discord.exe", "path": "", "title": "Discord"},
+                {"hwnd": 2, "exe": "obs64.exe", "path": "", "title": "OBS 30.2"}]
+    found = []
+
+    def visit(hwnd, _):
+        if not _u32.IsWindowVisible(hwnd) or _u32.GetWindow(hwnd, 4):  # GW_OWNER
+            return True
+        if _u32.GetWindowLongW(hwnd, -20) & 0x80:  # WS_EX_TOOLWINDOW
+            return True
+        n = _u32.GetWindowTextLengthW(hwnd)
+        if n <= 0:
+            return True
+        title = ctypes.create_unicode_buffer(n + 1)
+        _u32.GetWindowTextW(hwnd, title, n + 1)
+        path = _exe_of(hwnd)
+        if path:
+            found.append({"hwnd": hwnd, "exe": os.path.basename(path).lower(), "path": path,
+                          "title": title.value})
+        return True
+
+    _u32.EnumWindows(_ENUM(visit), 0)
+    return found
+
+
+def running_apps() -> list[dict]:
+    seen, out = set(), []
+    for w in app_windows():
+        if w["exe"] in seen or w["exe"] in ("explorer.exe", "applicationframehost.exe",
+                                            "textinputhost.exe", "shellexperiencehost.exe"):
+            continue
+        seen.add(w["exe"])
+        out.append({"exe": w["exe"], "title": w["title"], "path": w["path"]})
+    return out
+
+
+def _focus(hwnd) -> bool:
+    if _u32.IsIconic(hwnd):
+        _u32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    fg = _u32.GetForegroundWindow()
+    me = _k32.GetCurrentThreadId()
+    other = _u32.GetWindowThreadProcessId(fg, None) if fg else 0
+    attached = bool(other and other != me and _u32.AttachThreadInput(me, other, True))
+    try:
+        _u32.BringWindowToTop(hwnd)
+        _u32.SetForegroundWindow(hwnd)
+    finally:
+        if attached:
+            _u32.AttachThreadInput(me, other, False)
+    if _u32.GetForegroundWindow() != hwnd:
+        # Windows only lets the app that last had input steal focus; a tap of Alt counts
+        _key_event(0x12, False)
+        _key_event(0x12, True)
+        _u32.SetForegroundWindow(hwnd)
+    for _ in range(25):
+        if _u32.GetForegroundWindow() == hwnd:
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def _exe_list(exes) -> list[str]:
+    if isinstance(exes, str):
+        exes = exes.replace(";", ",").split(",")
+    return [e.strip().lower() for e in exes if e and e.strip()]
+
+
+def send_to_app(combo: str, exes, restore: bool = True) -> None:
+    """Bring the app forward, press the keys there, then go back to where you were."""
+    names = _exe_list(exes)
+    parse_combo(combo)
+    if not IS_WIN:
+        print(f"[fake] {names} 창으로 키 입력: {combo}")
+        return
+    windows = [w for w in app_windows() if w["exe"] in names]
+    if not windows:
+        raise RuntimeError(f"{', '.join(names)} 이(가) 실행 중이 아닙니다")
+    prev = _u32.GetForegroundWindow()
+    target = windows[0]["hwnd"]
+    if prev != target and not _focus(target):
+        raise RuntimeError("앱 창을 앞으로 가져오지 못했습니다")
+    time.sleep(0.06)
+    send_combo(combo)
+    if restore and prev and prev != target:
+        time.sleep(0.12)
+        _focus(prev)
+
+
+def focus_app(exes) -> None:
+    names = _exe_list(exes)
+    if not IS_WIN:
+        print(f"[fake] 앱 앞으로: {names}")
+        return
+    windows = [w for w in app_windows() if w["exe"] in names]
+    if not windows:
+        raise RuntimeError(f"{', '.join(names)} 이(가) 실행 중이 아닙니다")
+    _focus(windows[0]["hwnd"])
+
+
+# ----------------------------------------------------------------------------
+# system
+# ----------------------------------------------------------------------------
+def system(op: str) -> None:
+    if not IS_WIN:
+        print(f"[fake] 시스템: {op}")
+        return
+    import ctypes
+
+    if op == "lock":
+        ctypes.windll.user32.LockWorkStation()
+    elif op == "sleep":
+        ctypes.windll.powrprof.SetSuspendState(0, 1, 0)
+    elif op == "monitor_off":
+        # SC_MONITORPOWER, 2 = off; posted so a hung window can't block us
+        ctypes.windll.user32.PostMessageW(0xFFFF, 0x0112, 0xF170, 2)
+    else:
+        raise ValueError(f"모르는 시스템 동작: {op}")
+
+
+def run_command(command: str, show: bool = False) -> None:
+    if not command.strip():
+        raise ValueError("명령이 비어 있습니다")
+    if not IS_WIN:
+        print(f"[fake] 명령 실행: {command}")
+        return
+    flags = 0x00000010 if show else 0x08000000  # CREATE_NEW_CONSOLE / CREATE_NO_WINDOW
+    subprocess.Popen(command, shell=True, creationflags=flags, cwd=os.path.expanduser("~"))
 
 
 # ----------------------------------------------------------------------------
@@ -264,7 +512,10 @@ def open_target(target: str, args: str = "") -> None:
     if not IS_WIN:
         print(f"[fake] 열기: {path} {args}".rstrip())
         return
-    if args:
+    if path.lower().startswith("shell:"):
+        # Store/UWP apps (shell:AppsFolder\\...) open reliably through explorer
+        subprocess.Popen(["explorer.exe", path])
+    elif args:
         subprocess.Popen(f'"{path}" {args}', cwd=os.path.dirname(path) or None)
     else:
         os.startfile(path)  # .exe, .lnk, folders, files, https://, discord:// ...

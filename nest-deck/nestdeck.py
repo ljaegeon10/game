@@ -22,12 +22,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import obs as obs_mod
+import plugins
+import sysmon
 import winctl
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web"
 CONFIG_PATH = HERE / "config.json"
 EXAMPLE_PATH = HERE / "config.example.json"
+MEDIA = HERE / "media"
 
 try:
     import pychromecast
@@ -61,10 +65,21 @@ class Config:
         cfg["rows"] = max(1, min(6, int(cfg.get("rows", 3))))
         if not cfg.get("token"):
             cfg["token"] = secrets.token_urlsafe(9)
+        o = cfg.setdefault("obs", {})
+        o.setdefault("enabled", True)
+        o.setdefault("host", "localhost")
+        o.setdefault("port", 4455)
+        o.setdefault("password", "")
         pages = cfg.get("pages") or [{"name": "메인", "buttons": []}]
         size = cfg["columns"] * cfg["rows"]
+        seen_ids = set()
         for i, page in enumerate(pages):
             page.setdefault("name", f"페이지 {i + 1}")
+            if not page.get("id") or page["id"] in seen_ids:
+                page["id"] = secrets.token_hex(3)
+            seen_ids.add(page["id"])
+            page["folder"] = bool(page.get("folder"))
+            page.setdefault("auto_app", "")
             buttons = list(page.get("buttons") or [])
             buttons = [b if isinstance(b, dict) and b.get("action") else None for b in buttons]
             # keep buttons past the grid size instead of dropping them silently
@@ -129,6 +144,7 @@ class HubCaster:
         self.paused_until = 0.0
         self.force = False
         self.wanted: str | None = None
+        self.away_until = 0.0
         self.wake = threading.Event()
         self.lock = threading.Lock()
 
@@ -155,6 +171,16 @@ class HubCaster:
                 pass
         self.status = f"{int(minutes)}분 동안 숨김"
         self.wake.set()
+
+    def show_url(self, url: str, minutes: float) -> None:
+        """Put a web page on the whole hub screen, then come back to the deck."""
+        with self.lock:
+            cast, dash = self.cast, self.dash
+        if cast is None or dash is None:
+            raise RuntimeError("허브에 연결되어 있지 않습니다")
+        self.away_until = time.time() + max(1.0, minutes) * 60
+        dash.load_url(url, force=True)
+        self.status = "웹페이지 표시 중"
 
     def info(self) -> dict:
         return {"name": self.name, "status": self.status,
@@ -236,6 +262,14 @@ class HubCaster:
             self.status = "허브 재연결 중"
             return
         app = cast.app_id
+        if self.away_until:
+            if app == APP_DASHCAST and time.time() < self.away_until:
+                self.status = "웹페이지 표시 중 (시간이 지나면 덱으로 돌아옴)"
+                return
+            # time is up (or the page was closed with "Hey Google, stop")
+            self.away_until = 0
+            if app == APP_DASHCAST:
+                self.force = True
         if app == APP_DASHCAST and not self.force:
             self.status = "패널 표시 중"
             return
@@ -280,10 +314,83 @@ def local_ip(toward: str = "8.8.8.8") -> str:
 
 
 # ----------------------------------------------------------------------------
+# OBS, installed apps, the app in front
+# ----------------------------------------------------------------------------
+_watch_cache: dict = {"rev": None, "value": (set(), set())}
+
+
+def _obs_watch():
+    """Which OBS inputs / sources the buttons show state for."""
+    rev = CONFIG.rev
+    if _watch_cache["rev"] != rev:
+        inputs, items = set(), set()
+        for page in CONFIG.get()["pages"]:
+            for b in page["buttons"]:
+                a = (b or {}).get("action") or {}
+                if a.get("type") == "obs" and a.get("op") == "mute" and a.get("input"):
+                    inputs.add(a["input"])
+                if a.get("type") == "obs" and a.get("op") == "source" and a.get("item"):
+                    items.add(a["item"])
+        _watch_cache.update(rev=rev, value=(inputs, items))
+    return _watch_cache["value"]
+
+
+OBS = obs_mod.OBS(lambda: CONFIG.get().get("obs", {}), _obs_watch)
+LIB = plugins.Library()
+SYS = sysmon.SysMon()
+FG = {"exe": ""}
+
+
+def _track_foreground() -> None:
+    while True:
+        try:
+            FG["exe"] = winctl.foreground_exe()
+        except Exception:
+            pass
+        time.sleep(0.7)
+
+
+# ----------------------------------------------------------------------------
 # actions
 # ----------------------------------------------------------------------------
-def run_action(action: dict) -> None:
+_running_macros: set = set()
+
+
+def _run_macro(steps: list, key: str) -> None:
+    try:
+        for step in steps:
+            a = step if isinstance(step, dict) else {}
+            if a.get("type") == "delay":
+                time.sleep(max(0, min(600_000, float(a.get("ms", 0) or 0))) / 1000)
+            elif a.get("type") in ("multi", "folder", "page"):
+                continue  # not inside a macro
+            else:
+                run_action(a)
+                time.sleep(0.05)
+    except Exception as exc:
+        log("매크로 중단:", exc)
+    finally:
+        _running_macros.discard(key)
+
+
+def run_action(action: dict, phase: str = "tap") -> None:
     kind = action.get("type")
+    if kind == "hotkey":
+        keys, focus = action.get("keys", ""), action.get("focus", "")
+        if action.get("hold") and phase == "down":
+            if focus:
+                winctl.focus_app(focus)
+            winctl.keys_down(keys)
+        elif action.get("hold") and phase == "up":
+            winctl.keys_up(keys)
+        elif phase != "up":
+            if focus:
+                winctl.send_to_app(keys, focus, restore=action.get("restore", True) is not False)
+            else:
+                winctl.send_combo(keys)
+        return
+    if phase == "up":
+        return
     if kind == "mic_toggle":
         COM.call(AUDIO.mic_toggle)
     elif kind == "mic_mute":
@@ -300,16 +407,68 @@ def run_action(action: dict) -> None:
     elif kind == "media":
         key = winctl.MEDIA_KEYS.get(action.get("key", "play_pause"), "playpause")
         winctl.send_combo(key)
-    elif kind == "hotkey":
-        winctl.send_combo(action.get("keys", ""))
     elif kind == "open":
         winctl.open_target(action.get("target", ""), action.get("args", ""))
+    elif kind == "text":
+        winctl.type_text(action.get("text", ""))
+        if action.get("enter"):
+            winctl.send_combo("enter")
+    elif kind == "command":
+        winctl.run_command(action.get("command", ""), bool(action.get("show")))
+    elif kind == "system":
+        winctl.system(action.get("op", ""))
+    elif kind == "focus":
+        winctl.focus_app(action.get("focus", ""))
+    elif kind == "discord_channel":
+        link = (action.get("link") or "").strip()
+        if "/channels/" not in link:
+            raise ValueError("디스코드 채널 링크를 넣어 주세요")
+        winctl.open_target("discord://-/channels/" + link.split("/channels/", 1)[1])
+    elif kind == "obs":
+        OBS.run(action)
+    elif kind == "multi":
+        steps = action.get("steps") or []
+        if not steps:
+            raise ValueError("매크로에 단계가 없습니다")
+        key = json.dumps(steps, sort_keys=True, ensure_ascii=False)
+        if key in _running_macros:
+            return  # already running: a second tap doesn't start it twice
+        _running_macros.add(key)
+        threading.Thread(target=_run_macro, args=(steps, key), daemon=True).start()
+    elif kind == "delay":
+        pass  # only means something inside a macro
     elif kind == "pause_cast":
         HUB.pause(float(action.get("minutes", 30)))
-    elif kind == "page":
+    elif kind == "hub_web":
+        url = (action.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            raise ValueError("http:// 나 https:// 로 시작하는 주소를 넣어 주세요")
+        if action.get("mode") == "full":
+            import re
+            m = re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/)|youtu\.be/)([\w-]{11})", url)
+            if m:
+                url = f"https://www.youtube.com/embed/{m.group(1)}?autoplay=1"
+            HUB.show_url(url, float(action.get("minutes", 30) or 30))
+        # "overlay" mode is shown by the panel itself
+    elif kind == "monitor":
+        if action.get("press") == "taskmgr":
+            winctl.send_combo("ctrl+shift+esc")
+        # "overlay": the panel opens its big monitor view
+    elif kind in ("page", "folder"):
         pass  # handled in the panel
     else:
         raise ValueError(f"모르는 동작: {kind}")
+
+
+def find_button(cfg: dict, page_ref, index: int):
+    pages = cfg["pages"]
+    page = next((p for p in pages if p["id"] == page_ref), None)
+    if page is None and str(page_ref).isdigit() and int(page_ref) < len(pages):
+        page = pages[int(page_ref)]
+    if page is None:
+        return None
+    buttons = page["buttons"]
+    return buttons[index] if 0 <= index < len(buttons) else None
 
 
 def current_state() -> dict:
@@ -317,7 +476,35 @@ def current_state() -> dict:
         audio = COM.call(AUDIO.state, timeout=5)
     except Exception as exc:
         audio = {"volume": None, "muted": None, "mic_muted": None, "error": str(exc)}
-    return {**audio, "rev": CONFIG.rev, "hub": HUB.info()}
+    return {**audio, "rev": CONFIG.rev, "hub": HUB.info(), "obs": OBS.state, "fg": FG["exe"],
+            "sys": SYS.values}
+
+
+def public_config(cfg: dict, local: bool) -> dict:
+    out = {k: v for k, v in cfg.items() if k not in ("token", "obs") or local}
+    if local:
+        out["panel_url"] = HUB.panel_url(cfg)
+        out["platform"] = sys.platform
+    return out
+
+
+def save_upload(body: dict) -> str:
+    import base64
+    import hashlib
+
+    data = body.get("data", "")
+    if "," in data:
+        data = data.split(",", 1)[1]
+    raw = base64.b64decode(data)
+    if len(raw) > 3_000_000:
+        raise ValueError("이미지가 너무 큽니다 (3MB 이하)")
+    ext = Path(body.get("name", "icon.png")).suffix.lower()
+    if ext not in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"):
+        raise ValueError("png, jpg, gif, webp, svg 이미지만 됩니다")
+    MEDIA.mkdir(exist_ok=True)
+    name = hashlib.sha1(raw).hexdigest()[:16] + ext
+    (MEDIA / name).write_bytes(raw)
+    return "/media/" + name
 
 
 # ----------------------------------------------------------------------------
@@ -379,6 +566,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if route in ("/deck.js", "/deck.css"):
                 return self._file(WEB / route[1:])
+            if route.startswith("/media/"):
+                name = Path(route).name
+                return self._file(MEDIA / name)
             if route == "/edit":
                 if not self.is_local:
                     return self._json({"error": "편집은 PC에서만 할 수 있습니다"}, 403)
@@ -389,23 +579,26 @@ class Handler(BaseHTTPRequestHandler):
             if route in ("/", "/index.html"):
                 return self._file(WEB / "panel.html")
             if route == "/api/config":
-                cfg = CONFIG.get()
-                out = {k: v for k, v in cfg.items() if k != "token" or self.is_local}
-                if self.is_local:
-                    out["panel_url"] = HUB.panel_url(cfg)
-                    out["platform"] = sys.platform
-                return self._json(out)
+                return self._json(public_config(CONFIG.get(), self.is_local))
             if route == "/api/state":
                 return self._json(current_state())
             if route == "/api/icon":
                 q = self._query()
-                png = winctl.app_icon(q.get("t", ""))
-                if png is None:
+                img = plugins.steam_icon(q["steam"]) if q.get("steam") else winctl.app_icon(q.get("t", ""))
+                if img is None:
                     return self._send(404, b"", "image/png")
-                return self._send(200, png.read_bytes(), "image/png",
-                                  {"Cache-Control": "max-age=86400"})
-            if route == "/api/devices" and self.is_local:
+                ctype = mimetypes.guess_type(img.name)[0] or "image/png"
+                return self._send(200, img.read_bytes(), ctype, {"Cache-Control": "max-age=86400"})
+            if not self.is_local:
+                return self._json({"error": "없음"}, 404)
+            if route == "/api/devices":
                 return self._json({"devices": HUB.discover()})
+            if route == "/api/catalog":
+                if self._query().get("refresh"):
+                    LIB.scan()
+                return self._json({"categories": LIB.catalog(OBS.state), "obs": OBS.info()})
+            if route == "/api/running":
+                return self._json({"apps": winctl.running_apps()})
             return self._json({"error": "없음"}, 404)
         except Exception as exc:
             traceback.print_exc()
@@ -420,17 +613,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": "키가 맞지 않습니다"}, 403)
             if route == "/api/press":
                 body = self._body()
+                phase = body.get("phase", "tap")
                 if "action" in body and self.is_local:
                     action = body["action"]  # "test" button in the editor
+                    if body.get("delay"):
+                        # "send in 3 s": time to click another app's keybind recorder first
+                        def later(a=action, d=float(body["delay"])):
+                            time.sleep(min(d, 10))
+                            try:
+                                run_action(a)
+                            except Exception as exc:
+                                log("동작 실패:", exc)
+                        threading.Thread(target=later, daemon=True).start()
+                        return self._json({"ok": True, "state": current_state()})
                 else:
-                    cfg = CONFIG.get()
-                    page = cfg["pages"][int(body["page"])]
-                    button = page["buttons"][int(body["index"])]
+                    button = find_button(CONFIG.get(), body.get("page"), int(body.get("index", -1)))
                     if not button:
                         return self._json({"error": "빈 칸"}, 400)
                     action = button["action"]
                 try:
-                    run_action(action)
+                    run_action(action, phase)
                 except Exception as exc:
                     log("동작 실패:", action.get("type"), "-", exc)
                     return self._json({"ok": False, "error": str(exc), "state": current_state()})
@@ -442,10 +644,18 @@ class Handler(BaseHTTPRequestHandler):
                 old = CONFIG.get()
                 body["token"] = old["token"]
                 body["port"] = old["port"]
+                if body.get("obs") != old.get("obs"):
+                    OBS.nudge()
                 return self._json({"ok": True, "config": CONFIG.save(body), "rev": CONFIG.rev})
             if route == "/api/cast":
                 HUB.cast_now()
                 return self._json({"ok": True})
+            if route == "/api/upload":
+                return self._json({"ok": True, "url": save_upload(self._body())})
+            if route == "/api/obs/reconnect":
+                OBS.nudge()
+                time.sleep(1.2)
+                return self._json({"ok": True, "obs": OBS.info()})
             return self._json({"error": "없음"}, 404)
         except Exception as exc:
             traceback.print_exc()
@@ -462,7 +672,7 @@ def add_apps(paths: list[str]) -> None:
         p = Path(raw.strip('"'))
         label = p.stem if p.suffix else p.name
         button = {"label": label, "icon": "auto",
-                  "action": {"type": "open", "target": str(p)}}
+                  "action": {"type": "open", "target": str(p), "ref": "system.open"}}
         placed = False
         for page in cfg["pages"]:
             for i, b in enumerate(page["buttons"]):
@@ -471,10 +681,11 @@ def add_apps(paths: list[str]) -> None:
                     placed = True
                     print(f"추가: '{label}' → {page['name']} {i + 1}번 칸")
                     break
-            if placed:
-                break
+            if placed or page.get("folder"):
+                if placed:
+                    break
         if not placed:
-            cfg["pages"].append({"name": f"앱 {len(cfg['pages']) + 1}",
+            cfg["pages"].append({"name": f"앱 {len(cfg['pages']) + 1}", "id": "",
                                  "buttons": [button] + [None] * (size - 1)})
             print(f"추가: '{label}' → 새 페이지")
     CONFIG.save(cfg)
@@ -510,6 +721,10 @@ def main() -> None:
     print("  · 끄려면 이 창을 닫으세요.")
     print()
     HUB.start()
+    OBS.start()
+    SYS.start()
+    LIB.scan_async()
+    threading.Thread(target=_track_foreground, name="foreground", daemon=True).start()
     if first_run and not args.no_browser:
         webbrowser.open(f"http://localhost:{port}/edit")
     try:
