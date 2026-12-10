@@ -302,6 +302,108 @@ def build_catalog(start_menu: list[dict], installed: dict, games: list[dict], ob
         mon("disk", "C 드라이브 사용량", "hardDrive", "C:"),
     ]})
 
+    tz_opts = [["", "이 기기 시간"], ["Asia/Seoul", "서울"], ["Asia/Tokyo", "도쿄"], ["Asia/Shanghai", "베이징 · 상하이"],
+               ["Asia/Hong_Kong", "홍콩"], ["Asia/Taipei", "타이베이"], ["Asia/Bangkok", "방콕"],
+               ["Asia/Ho_Chi_Minh", "호찌민"], ["Asia/Singapore", "싱가포르"], ["Asia/Kolkata", "인도"],
+               ["Asia/Dubai", "두바이"], ["Europe/Moscow", "모스크바"], ["Europe/Istanbul", "이스탄불"],
+               ["Europe/Berlin", "베를린"], ["Europe/Paris", "파리"], ["Europe/London", "런던"],
+               ["America/New_York", "뉴욕"], ["America/Chicago", "시카고"], ["America/Denver", "덴버"],
+               ["America/Los_Angeles", "로스앤젤레스"], ["America/Vancouver", "밴쿠버"],
+               ["America/Sao_Paulo", "상파울루"], ["Pacific/Honolulu", "하와이"], ["Australia/Sydney", "시드니"],
+               ["Pacific/Auckland", "오클랜드"]]
+    clock_fields = [
+        {"key": "style", "type": "select", "label": "모양", "options": [["digital", "숫자"], ["analog", "바늘"]]},
+        {"key": "tz", "type": "select", "label": "시간대", "options": tz_opts},
+        {"key": "seconds", "type": "check", "label": "초 보이기"},
+    ]
+    weather_press = {"key": "press", "type": "select", "label": "누르면",
+                     "options": [["overlay", "허브에 자세한 날씨"], ["none", "아무것도 안 함"]]}
+    timer_desc = "누르면 시작 / 일시정지, 길게 누르면 처음으로. 다 되면 키가 깜빡이고 허브에서 알림음이 납니다."
+    cats.append({"id": "info", "name": "정보 위젯", "icon": "sun", "actions": [
+        item("info.clock", "시계", "clock", {"type": "clock", "style": "digital", "tz": "", "seconds": False},
+             clock_fields, label="", desc="12시간 / 24시간 표시는 '꾸미기 → 상단바'에서 바꿉니다."),
+        item("info.analog", "바늘 시계", "clock", {"type": "clock", "style": "analog", "tz": "", "seconds": True},
+             clock_fields, label=""),
+        item("info.world", "세계 시계", "globe", {"type": "clock", "style": "digital", "tz": "America/New_York",
+                                                 "seconds": False},
+             clock_fields, label="뉴욕", desc="시간대를 고르고 제목에 도시 이름을 쓰세요."),
+        item("info.calendar", "날짜", "calendar", {"type": "calendar", "style": "day"},
+             [{"key": "style", "type": "select", "label": "모양",
+               "options": [["day", "오늘 날짜 크게"], ["month", "이번 달 달력"]]}], label=""),
+        item("info.weather", "지금 날씨", "cloudSun", {"type": "weather", "show": "now", "press": "overlay"},
+             [{"key": "show", "type": "select", "label": "보여줄 것", "options": [
+                 ["now", "지금 날씨"], ["today", "오늘 최고 / 최저"], ["tomorrow", "내일 날씨"],
+                 ["hourly", "몇 시간 뒤까지"], ["air", "미세먼지"], ["detail", "체감 · 습도 · 바람"]]},
+              weather_press],
+             label="", desc="지역은 '꾸미기 → 날씨'에서 정합니다. 날씨 정보: Open-Meteo"),
+        item("info.forecast", "시간별 날씨", "cloudRain", {"type": "weather", "show": "hourly", "press": "overlay"},
+             [weather_press], label=""),
+        item("info.air", "미세먼지", "wind", {"type": "weather", "show": "air", "press": "overlay"},
+             [weather_press], label="", desc="환경부 기준(좋음·보통·나쁨·매우나쁨)으로 색이 바뀝니다."),
+        item("info.timer", "타이머", "timer", {"type": "timer", "minutes": 5, "seconds": 0},
+             [{"key": "minutes", "type": "number", "label": "분"}, {"key": "seconds", "type": "number", "label": "초"}],
+             label="타이머", desc=timer_desc),
+        item("info.stopwatch", "스톱워치", "stopwatch", {"type": "stopwatch"}, [], label="스톱워치",
+             desc="누르면 시작 / 멈춤, 길게 누르면 0으로."),
+        item("info.dday", "D-day", "flag", {"type": "dday", "date": ""},
+             [{"key": "date", "type": "date", "label": "날짜"}], label="D-day",
+             desc="제목에 무슨 날인지 쓰세요 (예: 여행, 시험)."),
+        item("info.note", "메모", "sticky", {"type": "note", "text": "메모"},
+             [{"key": "text", "type": "textarea", "label": "보일 글자"}], label="",
+             desc="키에 글자만 크게 보입니다."),
+        item("info.home", "홈 화면 보기", "home", {"type": "home"}, [], label="홈",
+             desc="허브에 시계·날씨 홈 화면을 띄웁니다. 화면을 누르면 덱으로 돌아옵니다. 홈 화면 모양은 '꾸미기 → 홈 화면'에서."),
+        item("info.theme", "테마 바꾸기", "palette", {"type": "theme", "preset": "next"},
+             [{"key": "preset", "type": "select", "label": "테마", "options": [
+                 ["next", "누를 때마다 다음 테마"], ["studio", "스튜디오"], ["oled", "OLED 블랙"],
+                 ["midnight", "미드나잇"], ["neon", "네온"], ["sunset", "선셋"], ["forest", "포레스트"],
+                 ["paper", "화이트"]]}], label="테마"),
+    ]})
+
+    def mus(op, name, icon, label=None, value=None, fields=(), desc=""):
+        tpl = {"type": "music", "op": op}
+        if value is not None:
+            tpl["value"] = value
+        return item(f"music.{op}" + ("" if value is None else ("_fwd" if value > 0 else "_back")), name, icon, tpl,
+                    fields, desc=desc, label=label if label is not None else name, color="#4cd28a")
+
+    cats.append({"id": "music", "name": "음악", "icon": "music", "setup": (
+        "스포티파이, 유튜브 뮤직·유튜브(브라우저), 멜론, 지니, 애플 뮤직 등 윈도우 볼륨 창에 곡이 뜨는 앱이면 "
+        "지금 재생 중인 곡을 보고 바로 조종할 수 있어요. 따로 로그인할 필요가 없습니다."), "actions": [
+        item("music.now", "지금 재생 중 (앨범 사진 + 제목)", "music", {"type": "nowplaying", "press": "play_pause"},
+             [{"key": "press", "type": "select", "label": "누르면", "options": [
+                 ["play_pause", "재생 / 일시정지"], ["next", "다음 곡"], ["overlay", "허브에 큰 플레이어"],
+                 ["none", "아무것도 안 함"]]}], label="", color="#4cd28a",
+             desc="곡 제목·가수·앨범 사진·재생 위치가 키에 나옵니다. '허브에 큰 플레이어'로 하면 허브에서 "
+                  "이전·다음·셔플·반복·위치 이동까지 할 수 있어요."),
+        mus("play_pause", "재생 / 일시정지", "playPause", "재생"),
+        mus("next", "다음 곡", "next"),
+        mus("prev", "이전 곡", "prev"),
+        mus("shuffle", "셔플 켜기/끄기", "shuffle", "셔플", desc="켜져 있으면 키가 파랗게 켜집니다. 앱이 지원해야 합니다."),
+        mus("repeat", "반복 (끔 → 전체 → 한 곡)", "repeat", "반복"),
+        mus("skip", "10초 앞으로", "fwd", "+10초", value=10,
+            fields=[{"key": "value", "type": "number", "label": "몇 초 (뒤로는 -10)"}]),
+        mus("skip", "10초 뒤로", "back", "-10초", value=-10,
+            fields=[{"key": "value", "type": "number", "label": "몇 초 (뒤로는 -10)"}]),
+        item("music.open", "플레이리스트 · 앨범 열기", "list",
+             {"type": "music_open", "target": "spotify:playlist:", "play_after": 0},
+             [{"key": "target", "type": "text", "label": "주소",
+               "hint": "스포티파이: 플레이리스트 … → 공유 → '스포티파이 URI 복사' (안 보이면 Alt 누른 채로) 또는 링크 복사. "
+                       "멜론·유튜브 뮤직 등은 웹 주소를 넣으세요."},
+              {"key": "play_after", "type": "number", "label": "연 뒤 몇 초 있다가 재생 누르기 (0 = 안 누름)"}],
+             label="플레이리스트", color="#4cd28a",
+             desc="PC의 음악 앱에서 플레이리스트나 앨범을 엽니다. '재생 누르기'는 앱이 멈춰 있을 때 재생 버튼을 대신 "
+                  "누르는 것이라, 앱에 따라 열린 목록 대신 듣던 곡이 이어서 나올 수도 있어요."),
+        item("music.hub", "허브에서 음악 틀기 (유튜브)", "play",
+             {"type": "hub_web", "url": "https://www.youtube.com/playlist?list=", "mode": "overlay", "minutes": 120},
+             [{"key": "url", "type": "text", "label": "유튜브 · 유튜브 뮤직 영상이나 재생목록 주소"},
+              {"key": "mode", "type": "select", "label": "여는 방식", "options": [
+                  ["overlay", "덱 위에 창으로"], ["full", "허브 전체 화면"]]},
+              {"key": "minutes", "type": "number", "label": "전체 화면일 때 돌아올 시간 (분)"}],
+             label="허브 음악", color="red",
+             desc="PC가 아니라 네스트 허브 스피커로 바로 재생합니다. 재생목록 주소(list=…)를 넣으면 목록 전체를 틉니다."),
+    ]})
+
     yt_hint = "유튜브 영상 주소는 허브에서 재생되는 형태로 자동으로 바뀝니다."
     cats.append({"id": "hubweb", "name": "허브 웹브라우저", "icon": "globe", "actions": [
         item("hubweb.open", "허브에서 웹페이지 열기", "globe",
@@ -533,7 +635,7 @@ def build_catalog(start_menu: list[dict], installed: dict, games: list[dict], ob
     builtin = [c for c in cats if "app" not in c]
     apps = [c for c in cats if "app" in c]
     apps.sort(key=lambda c: (not c.get("installed"), c["name"].lower()))
-    return builtin[:6] + apps + builtin[6:]
+    return builtin[:8] + apps + builtin[8:]
 
 
 # ----------------------------------------------------------------------------

@@ -22,9 +22,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import nowplaying
 import obs as obs_mod
 import plugins
 import sysmon
+import weather as weather_mod
 import winctl
 
 HERE = Path(__file__).resolve().parent
@@ -43,6 +45,24 @@ except Exception:  # not installed: the panel still works from a phone/browser
 
 def log(*parts) -> None:
     print(time.strftime("[%H:%M:%S]"), *parts, flush=True)
+
+
+THEMES = ["studio", "oled", "midnight", "neon", "sunset", "forest", "paper"]
+
+# look of the hub (all editable in the editor's 꾸미기 window)
+DEFAULTS = {
+    "theme": {"preset": "studio", "accent": "", "bg": "", "bg_image": "", "bg_dim": 45, "plate": True,
+              "key_style": "glass", "key_shape": 16, "labels": "normal", "gap": 20, "icon_size": 100,
+              "press_fx": True},
+    "header": {"show": True, "clock": True, "seconds": False, "date": True, "weather": True, "air": False,
+               "metrics": [], "nowplaying": False, "status": True},
+    "home": {"enabled": True, "idle_min": 5, "layout": "dashboard", "clock_style": "digital",
+             "seconds": False, "widgets": ["weather", "forecast", "air", "nowplaying", "system"],
+             "metrics": ["cpu", "ram", "gpu"], "dday_label": "", "dday_date": "", "note": "",
+             "photos": [], "photo_sec": 30, "night": False, "night_from": "23:00", "night_to": "07:00",
+             "night_level": 60},
+    "weather": dict(weather_mod.DEFAULT),
+}
 
 
 # ----------------------------------------------------------------------------
@@ -70,6 +90,15 @@ class Config:
         o.setdefault("host", "localhost")
         o.setdefault("port", 4455)
         o.setdefault("password", "")
+        cfg.setdefault("h24", True)
+        for key, defaults in DEFAULTS.items():
+            sect = cfg.get(key)
+            if not isinstance(sect, dict):
+                sect = cfg[key] = {}
+            for k, v in defaults.items():
+                sect.setdefault(k, copy.deepcopy(v))
+        if cfg["theme"].get("preset") not in THEMES:
+            cfg["theme"]["preset"] = "studio"
         pages = cfg.get("pages") or [{"name": "메인", "buttons": []}]
         size = cfg["columns"] * cfg["rows"]
         seen_ids = set()
@@ -339,6 +368,56 @@ OBS = obs_mod.OBS(lambda: CONFIG.get().get("obs", {}), _obs_watch)
 LIB = plugins.Library()
 SYS = sysmon.SysMon()
 FG = {"exe": ""}
+WEATHER = weather_mod.Weather(lambda: CONFIG.get().get("weather", {}))
+NP = nowplaying.NowPlaying()
+
+
+class Timers:
+    """Timer / stopwatch keys. Kept on the PC so they survive the hub reloading the panel."""
+
+    def __init__(self) -> None:
+        self.t: dict[str, dict] = {}
+        self.lock = threading.Lock()
+
+    @staticmethod
+    def _elapsed(t: dict) -> float:
+        return t["acc"] + (time.time() - t["since"] if t["running"] else 0.0)
+
+    def press(self, key: str, action: dict, phase: str) -> None:
+        kind = action["type"]
+        dur = 0.0
+        if kind == "timer":
+            dur = float(action.get("minutes", 5) or 0) * 60 + float(action.get("seconds", 0) or 0)
+            if dur <= 0:
+                raise ValueError("타이머 시간을 정해 주세요")
+        with self.lock:
+            t = self.t.get(key)
+            if t is None or t["kind"] != kind or (t["dur"] != dur and not t["running"]):
+                t = self.t[key] = {"kind": kind, "running": False, "since": 0.0, "acc": 0.0, "dur": dur,
+                                   "done": False}
+            t["dur"] = dur
+            if phase == "long" or t["done"]:
+                t.update(running=False, acc=0.0, done=False)       # long press / after the alarm: reset
+            elif t["running"]:
+                t.update(running=False, acc=self._elapsed(t))      # pause
+            else:
+                t.update(running=True, since=time.time())          # start / resume
+
+    def snapshot(self) -> dict:
+        out = {}
+        with self.lock:
+            for key, t in self.t.items():
+                e = self._elapsed(t)
+                if t["kind"] == "timer" and t["running"] and e >= t["dur"]:
+                    t.update(running=False, acc=t["dur"], done=True)
+                    e = t["dur"]
+                    log("타이머 끝:", key)
+                out[key] = {"kind": t["kind"], "running": t["running"], "elapsed": round(e, 2),
+                            "dur": t["dur"], "done": t["done"]}
+        return out
+
+
+TIMERS = Timers()
 
 
 def _track_foreground() -> None:
@@ -373,8 +452,12 @@ def _run_macro(steps: list, key: str) -> None:
         _running_macros.discard(key)
 
 
-def run_action(action: dict, phase: str = "tap") -> None:
+def run_action(action: dict, phase: str = "tap", key: str = "test") -> None:
     kind = action.get("type")
+    if kind in ("timer", "stopwatch"):
+        if phase in ("tap", "long"):
+            TIMERS.press(key, action, phase)
+        return
     if kind == "hotkey":
         keys, focus = action.get("keys", ""), action.get("focus", "")
         if action.get("hold") and phase == "down":
@@ -446,18 +529,72 @@ def run_action(action: dict, phase: str = "tap") -> None:
         if action.get("mode") == "full":
             import re
             m = re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/)|youtu\.be/)([\w-]{11})", url)
+            lst = re.search(r"[?&]list=([\w-]+)", url) if "youtu" in url else None
             if m:
-                url = f"https://www.youtube.com/embed/{m.group(1)}?autoplay=1"
+                url = f"https://www.youtube.com/embed/{m.group(1)}?autoplay=1" + (f"&list={lst.group(1)}" if lst else "")
+            elif lst:
+                url = f"https://www.youtube.com/embed/videoseries?list={lst.group(1)}&autoplay=1"
             HUB.show_url(url, float(action.get("minutes", 30) or 30))
         # "overlay" mode is shown by the panel itself
     elif kind == "monitor":
         if action.get("press") == "taskmgr":
             winctl.send_combo("ctrl+shift+esc")
         # "overlay": the panel opens its big monitor view
-    elif kind in ("page", "folder"):
-        pass  # handled in the panel
+    elif kind == "nowplaying":
+        press = action.get("press", "play_pause")
+        if press in ("play_pause", "next", "prev"):
+            music(press)
+        # "overlay": the panel opens its big player
+    elif kind == "music":
+        music(action.get("op", "play_pause"), action.get("value"))
+    elif kind == "music_open":
+        target = (action.get("target") or "").strip()
+        if not target:
+            raise ValueError("열 주소를 넣어 주세요 (예: spotify:playlist:..., 멜론·유튜브 뮤직 주소)")
+        winctl.open_target(target)
+        wait = float(action.get("play_after", 0) or 0)
+        if wait > 0:
+            def later(w=min(wait, 30)):
+                time.sleep(w)
+                try:
+                    NP.control("play")
+                except Exception as exc:
+                    log("재생 실패:", exc)
+            threading.Thread(target=later, daemon=True).start()
+    elif kind == "theme":
+        set_theme(action.get("preset", "next"))
+    elif kind in ("page", "folder", "home", "clock", "calendar", "dday", "note", "weather"):
+        pass  # shown / handled by the panel
     else:
         raise ValueError(f"모르는 동작: {kind}")
+
+
+MUSIC_OPS = ("play_pause", "play", "pause", "next", "prev", "shuffle", "repeat", "seek", "skip")
+
+
+def music(op: str, value=None) -> None:
+    """Control whatever is playing: through Windows' media session when it can, media keys otherwise."""
+    if op not in MUSIC_OPS:
+        raise ValueError(f"모르는 음악 동작: {op}")
+    if NP.control(op, value):
+        return
+    if op in ("play_pause", "play", "pause"):
+        winctl.send_combo(winctl.MEDIA_KEYS["play_pause"])
+    elif op in ("next", "prev"):
+        winctl.send_combo(winctl.MEDIA_KEYS[op])
+    else:
+        raise ValueError("지금 재생 중인 앱이 이 기능을 지원하지 않아요")
+
+
+def set_theme(preset: str) -> None:
+    cfg = copy.deepcopy(CONFIG.get())
+    cur = cfg["theme"].get("preset", "studio")
+    if preset == "next":
+        preset = THEMES[(THEMES.index(cur) + 1) % len(THEMES)] if cur in THEMES else THEMES[0]
+    if preset not in THEMES:
+        raise ValueError(f"모르는 테마: {preset}")
+    cfg["theme"]["preset"] = preset
+    CONFIG.save(cfg)
 
 
 def find_button(cfg: dict, page_ref, index: int):
@@ -477,7 +614,7 @@ def current_state() -> dict:
     except Exception as exc:
         audio = {"volume": None, "muted": None, "mic_muted": None, "error": str(exc)}
     return {**audio, "rev": CONFIG.rev, "hub": HUB.info(), "obs": OBS.state, "fg": FG["exe"],
-            "sys": SYS.values}
+            "sys": SYS.values, "weather_rev": WEATHER.rev, "np": NP.state, "timers": TIMERS.snapshot()}
 
 
 def public_config(cfg: dict, local: bool) -> dict:
@@ -496,8 +633,8 @@ def save_upload(body: dict) -> str:
     if "," in data:
         data = data.split(",", 1)[1]
     raw = base64.b64decode(data)
-    if len(raw) > 3_000_000:
-        raise ValueError("이미지가 너무 큽니다 (3MB 이하)")
+    if len(raw) > 8_000_000:
+        raise ValueError("이미지가 너무 큽니다 (8MB 이하)")
     ext = Path(body.get("name", "icon.png")).suffix.lower()
     if ext not in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"):
         raise ValueError("png, jpg, gif, webp, svg 이미지만 됩니다")
@@ -556,7 +693,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _body(self) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
-        if length > 2_000_000:
+        if length > 12_000_000:
             raise ValueError("요청이 너무 큽니다")
         return json.loads(self.rfile.read(length) or b"{}")
 
@@ -582,6 +719,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(public_config(CONFIG.get(), self.is_local))
             if route == "/api/state":
                 return self._json(current_state())
+            if route == "/api/weather":
+                return self._json(WEATHER.info())
+            if route == "/api/np/art":
+                art = NP.art
+                if not art:
+                    return self._send(404, b"", "image/png")
+                ctype = "image/png" if art[:4] == b"\x89PNG" else "image/jpeg"
+                return self._send(200, art, ctype, {"Cache-Control": "max-age=3600"})
             if route == "/api/icon":
                 q = self._query()
                 img = plugins.steam_icon(q["steam"]) if q.get("steam") else winctl.app_icon(q.get("t", ""))
@@ -597,6 +742,8 @@ class Handler(BaseHTTPRequestHandler):
                 if self._query().get("refresh"):
                     LIB.scan()
                 return self._json({"categories": LIB.catalog(OBS.state), "obs": OBS.info()})
+            if route == "/api/weather/search":
+                return self._json({"places": weather_mod.search(self._query().get("q", ""))})
             if route == "/api/running":
                 return self._json({"apps": winctl.running_apps()})
             return self._json({"error": "없음"}, 404)
@@ -626,17 +773,28 @@ class Handler(BaseHTTPRequestHandler):
                                 log("동작 실패:", exc)
                         threading.Thread(target=later, daemon=True).start()
                         return self._json({"ok": True, "state": current_state()})
+                    key = str(body.get("key") or "test")
                 else:
                     button = find_button(CONFIG.get(), body.get("page"), int(body.get("index", -1)))
                     if not button:
                         return self._json({"error": "빈 칸"}, 400)
                     action = button["action"]
+                    key = f"{body.get('page')}:{int(body.get('index', -1))}"
                 try:
-                    run_action(action, phase)
+                    run_action(action, phase, key)
                 except Exception as exc:
                     log("동작 실패:", action.get("type"), "-", exc)
                     return self._json({"ok": False, "error": str(exc), "state": current_state()})
                 return self._json({"ok": True, "state": current_state()})
+            if route == "/api/media":
+                # buttons on the hub's big now-playing view
+                body = self._body()
+                try:
+                    music(body.get("op", "play_pause"), body.get("value"))
+                except Exception as exc:
+                    return self._json({"ok": False, "error": str(exc)})
+                time.sleep(0.4)
+                return self._json({"ok": True, "np": NP.state})
             if not self.is_local:
                 return self._json({"error": "PC에서만 할 수 있습니다"}, 403)
             if route == "/api/config":
@@ -646,6 +804,8 @@ class Handler(BaseHTTPRequestHandler):
                 body["port"] = old["port"]
                 if body.get("obs") != old.get("obs"):
                     OBS.nudge()
+                if body.get("weather") != old.get("weather"):
+                    threading.Timer(0.3, WEATHER.nudge).start()
                 return self._json({"ok": True, "config": CONFIG.save(body), "rev": CONFIG.rev})
             if route == "/api/cast":
                 HUB.cast_now()
@@ -723,6 +883,8 @@ def main() -> None:
     HUB.start()
     OBS.start()
     SYS.start()
+    WEATHER.start()
+    NP.start()
     LIB.scan_async()
     threading.Thread(target=_track_foreground, name="foreground", daemon=True).start()
     if first_run and not args.no_browser:

@@ -69,6 +69,29 @@
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
     arrowUp: '<path d="M12 19V5M5 12l7-7 7 7"/>',
     arrowDown: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+    cloudSun: '<path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
+    cloudMoon: '<path d="M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z"/><path d="M10.1 9A6 6 0 0 1 16 4a4.24 4.24 0 0 0 6 6 6 6 0 0 1-3 5.197"/>',
+    cloudRain: '<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6M8 14v6M12 16v6"/>',
+    cloudDrizzle: '<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v1M8 14v1M16 19v1M16 14v1M12 21v1M12 16v1"/>',
+    cloudSnow: '<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01"/>',
+    cloudLightning: '<path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/>',
+    cloudFog: '<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 17H7M17 21H9"/>',
+    wind: '<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+    droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    timer: '<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
+    stopwatch: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4M19 6l1.5-1.5"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+    sticky: '<path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/>',
+    home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+    palette: '<circle cx="13.5" cy="6.5" r="1.2"/><circle cx="17.5" cy="10.5" r="1.2"/><circle cx="8.5" cy="7.5" r="1.2"/><circle cx="6.5" cy="12.5" r="1.2"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/>',
+    shuffle: '<path d="m18 14 4 4-4 4M18 2l4 4-4 4"/><path d="M2 18h1.97a4 4 0 0 0 3.3-1.7l5.45-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.97a4 4 0 0 1 3.3 1.7l.4.63M22 18h-6.03a4 4 0 0 1-3.3-1.7l-.4-.63"/>',
+    repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    repeat1: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/>',
+    fwd: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M10 10h1v5M14 10h1v5"/>',
+    back: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M10 10h1v5M14 10h1v5"/>',
   };
 
   const COLORS = {
@@ -103,6 +126,16 @@
       case 'folder': return '#ffd25e';
       case 'monitor': return '#7fd1ae';
       case 'hub_web': return '#7f9cff';
+      case 'music': case 'music_open': case 'nowplaying': return '#4cd28a';
+      case 'clock': return '#e6eaf2';
+      case 'calendar': return '#ff7b7b';
+      case 'weather': return '#ffc94a';
+      case 'timer': return '#ffb84d';
+      case 'stopwatch': return '#5ee0c8';
+      case 'dday': return '#f06bba';
+      case 'note': return '#ffd25e';
+      case 'home': return '#9fb7d8';
+      case 'theme': return '#b07cf0';
       default: return '#cfd4dc';
     }
   }
@@ -112,7 +145,7 @@
     const cs = getComputedStyle(el);
     const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const g = 0.2; // gap as a share of a key
+    const g = parseFloat(cs.getPropertyValue('--gap-ratio')) || 0.2; // gap as a share of a key (theme)
     const k = Math.max(24, Math.floor(Math.min(w / (cols + (cols - 1) * g), h / (rows + (rows - 1) * g))));
     el.style.setProperty('--k', k + 'px');
     el.style.setProperty('--gap', Math.round(k * g) + 'px');
@@ -191,6 +224,24 @@
       case 'pause_cast': return 'eyeOff';
       case 'hub_web': return 'globe';
       case 'monitor': return (METRICS[a.metric] || {}).icon || 'activity';
+      case 'music': {
+        const np = st.np || {};
+        if (a.op === 'play_pause') return np.title && np.playing ? 'pause' : 'play';
+        if (a.op === 'repeat') return np.repeat === 1 ? 'repeat1' : 'repeat';
+        if (a.op === 'skip') return Number(a.value) < 0 ? 'back' : 'fwd';
+        return { next: 'next', prev: 'prev', shuffle: 'shuffle', play: 'play', pause: 'pause' }[a.op] || 'music';
+      }
+      case 'music_open': return 'list';
+      case 'home': return 'home';
+      case 'theme': return 'palette';
+      case 'clock': return 'clock';
+      case 'calendar': return 'calendar';
+      case 'weather': return 'cloudSun';
+      case 'nowplaying': return 'music';
+      case 'timer': return 'timer';
+      case 'stopwatch': return 'stopwatch';
+      case 'dday': return 'flag';
+      case 'note': return 'sticky';
       default: return 'app';
     }
   }
@@ -201,6 +252,11 @@
     const out = {};
     if (a.type === 'mic_toggle' && st.mic_muted) { out.alert = true; out.label = '마이크 꺼짐'; }
     if (a.type === 'mute_toggle' && st.muted) { out.alert = true; out.label = '소리 꺼짐'; }
+    if (a.type === 'music') {
+      const np = st.np || {};
+      if (a.op === 'shuffle' && np.shuffle) { out.active = true; out.label = '셔플 켜짐'; }
+      if (a.op === 'repeat' && np.repeat) { out.active = true; out.label = np.repeat === 1 ? '한 곡 반복' : '전체 반복'; }
+    }
     if (a.type === 'obs') {
       if (!obs.connected) { out.offline = true; return out; }
       if (a.op === 'record_toggle' && obs.recording) { out.alert = true; out.label = obs.rec_paused ? '녹화 일시정지' : '녹화 중'; }
@@ -234,6 +290,17 @@
     const color = COLORS[btn.color] || (btn.color && btn.color.startsWith('#') ? btn.color : null) || typeColor(a);
     el.style.setProperty('--accent', color);
     el.style.setProperty('--tint', color + (btn.color ? '55' : '2e'));
+
+    if (INFO.has(a.type)) {
+      const w = infoKey(btn, a, st, ctx);
+      el.classList.add('info', 'w-' + a.type, ...(w.cls || []));
+      if (w.color && !btn.color) {
+        el.style.setProperty('--accent', w.color);
+        el.style.setProperty('--tint', w.color + '33');
+      }
+      el.innerHTML = w.html;
+      return;
+    }
 
     if (a.type === 'monitor') {
       const m = METRICS[a.metric] || { name: a.metric };
@@ -296,7 +363,7 @@
   }
 
   /** what a key's look depends on, so a panel only redraws keys that changed */
-  function signature(btn, st, history) {
+  function signature(btn, st, key) {
     if (!btn) return 'empty';
     const a = btn.action || {};
     let live = '';
@@ -304,13 +371,377 @@
     else if (a.type === 'volume' || a.type === 'mute_toggle') live = [st.volume, st.muted];
     else if (a.type === 'obs') live = JSON.stringify(liveState(a, st)) + (a.op === 'mute' ? JSON.stringify((st.obs || {}).muted) : '');
     else if (a.type === 'monitor') live = [st.sys && st.sys.t, a.metric];
+    else if (a.type === 'music') live = JSON.stringify([(st.np || {}).playing, (st.np || {}).title ? 1 : 0, (st.np || {}).shuffle, (st.np || {}).repeat]);
+    else if (INFO.has(a.type)) live = infoSig(a, st, key);
     return JSON.stringify(btn) + '|' + live;
   }
 
   function youtubeEmbed(url) {
-    const m = String(url).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
-    return m ? `https://www.youtube.com/embed/${m[1]}?autoplay=1&playsinline=1` : url;
+    url = String(url);
+    const v = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
+    const list = (url.match(/[?&]list=([\w-]+)/) || [])[1];
+    if (!/youtu\.?be/.test(url)) return url;
+    if (v) return `https://www.youtube.com/embed/${v[1]}?autoplay=1&playsinline=1${list ? '&list=' + list : ''}`;
+    if (list) return `https://www.youtube.com/embed/videoseries?list=${list}&autoplay=1&playsinline=1`;
+    return url;
   }
 
-  window.Deck = { ICONS, COLORS, METRICS, fit, typeColor, svg, esc, isUrl, renderKey, builtinIcon, signature, metricText, spark, rate, youtubeEmbed };
+  // ===========================================================================
+  // themes
+  // ===========================================================================
+  const BASE = {
+    '--page-bg': '#0b0c0f',
+    '--ink': '#eceef2',
+    '--ink-dim': '#8b919c',
+    '--chrome': 'rgba(255,255,255,.06)',
+    '--chrome-on': '#e6e8ec',
+    '--chrome-on-ink': '#0b0c0f',
+    '--plate-bg': 'radial-gradient(120% 140% at 50% -20%, #1a1c21 0%, #0a0b0d 55%, #050506 100%)',
+    '--key-bg': 'linear-gradient(180deg, #17191d 0%, #0c0d10 100%)',
+    '--key-empty': 'linear-gradient(180deg, #0e0f12, #08090b)',
+    '--key-bezel': '#000',
+    '--key-ring': 'rgba(255,255,255,.06)',
+    '--key-hi': 'rgba(255,255,255,.14)',
+    '--key-fg': '#fff',
+    '--key-fg-dim': 'rgba(255,255,255,.66)',
+    '--lb-shadow': '0 0 2px #000, 0 0 2px #000, 0 1px 3px #000, 0 0 6px rgba(0,0,0,.8)',
+    '--glow': '35%',
+    '--ic-filter': 'none',
+    '--active-a': '#7d98ff',
+    '--active-b': '#3f5fd8',
+    '--active-c': '#1b2a6e',
+  };
+  const THEMES = {
+    studio: { name: '스튜디오', vars: {} },
+    oled: {
+      name: 'OLED 블랙', vars: {
+        '--page-bg': '#000', '--plate-bg': '#000', '--key-bg': 'linear-gradient(180deg,#0e0e0e,#050505)',
+        '--key-empty': '#030303', '--key-ring': 'rgba(255,255,255,.09)', '--key-hi': 'rgba(255,255,255,.08)', '--glow': '20%',
+      },
+    },
+    midnight: {
+      name: '미드나잇', vars: {
+        '--page-bg': '#060a17', '--plate-bg': 'radial-gradient(120% 140% at 50% -20%, #1b2850 0%, #0b1127 55%, #050814 100%)',
+        '--key-bg': 'linear-gradient(180deg,#18234a 0%,#0b1129 100%)', '--key-empty': 'linear-gradient(180deg,#0c1226,#070b18)',
+        '--key-ring': 'rgba(140,170,255,.13)', '--key-hi': 'rgba(170,195,255,.18)', '--ink-dim': '#8d98b8',
+        '--active-a': '#8fb0ff', '--active-b': '#4467e0', '--active-c': '#1a2a72',
+      },
+    },
+    neon: {
+      name: '네온', vars: {
+        '--page-bg': '#07050d', '--plate-bg': 'radial-gradient(120% 140% at 50% -20%, #22113d 0%, #0c0718 55%, #05030a 100%)',
+        '--key-bg': 'linear-gradient(180deg,#170d29 0%,#09060f 100%)', '--key-empty': 'linear-gradient(180deg,#0d0818,#06040b)',
+        '--key-ring': 'rgba(190,120,255,.28)', '--key-hi': 'rgba(220,170,255,.16)', '--glow': '85%', '--ink-dim': '#9d8fb8',
+        '--active-a': '#4df3ff', '--active-b': '#0aa3c2', '--active-c': '#063d5c',
+      },
+    },
+    sunset: {
+      name: '선셋', vars: {
+        '--page-bg': '#120a08', '--plate-bg': 'radial-gradient(120% 140% at 50% -20%, #2e1912 0%, #150b08 55%, #080403 100%)',
+        '--key-bg': 'linear-gradient(180deg,#2b1913 0%,#140b08 100%)', '--key-empty': 'linear-gradient(180deg,#160d0a,#0b0605)',
+        '--key-ring': 'rgba(255,170,120,.11)', '--key-hi': 'rgba(255,200,160,.15)', '--ink-dim': '#b09a8d',
+        '--active-a': '#ffb070', '--active-b': '#e0662c', '--active-c': '#6e2a0e',
+      },
+    },
+    forest: {
+      name: '포레스트', vars: {
+        '--page-bg': '#060f0b', '--plate-bg': 'radial-gradient(120% 140% at 50% -20%, #16291f 0%, #0a140f 55%, #040806 100%)',
+        '--key-bg': 'linear-gradient(180deg,#15271d 0%,#09130e 100%)', '--key-empty': 'linear-gradient(180deg,#0b150f,#050a07)',
+        '--key-ring': 'rgba(120,220,170,.11)', '--key-hi': 'rgba(170,240,200,.14)', '--ink-dim': '#8aa597',
+        '--active-a': '#6fe0a8', '--active-b': '#2a9d66', '--active-c': '#0e4a2e',
+      },
+    },
+    paper: {
+      name: '화이트', vars: {
+        '--page-bg': '#e9e6df', '--ink': '#1c1e22', '--ink-dim': '#6b6f76',
+        '--chrome': 'rgba(0,0,0,.06)', '--chrome-on': '#1c1e22', '--chrome-on-ink': '#f4f2ed',
+        '--plate-bg': 'radial-gradient(120% 140% at 50% -20%, #f7f5f0 0%, #dedad1 60%, #d2cdc3 100%)',
+        '--key-bg': 'linear-gradient(180deg,#fdfcfa 0%,#e8e5de 100%)', '--key-empty': 'linear-gradient(180deg,#eceae4,#e0ddd5)',
+        '--key-bezel': '#bdb8ad', '--key-ring': 'rgba(0,0,0,.05)', '--key-hi': 'rgba(255,255,255,.95)',
+        '--key-fg': '#1c1e22', '--key-fg-dim': 'rgba(28,30,34,.58)', '--lb-shadow': 'none', '--glow': '0%',
+        '--ic-filter': 'saturate(1.25) brightness(.72)',
+        '--active-a': '#7d98ff', '--active-b': '#3f5fd8', '--active-c': '#22358a',
+      },
+    },
+  };
+
+  function mixHex(a, b, t) {
+    const p = (h) => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
+    try {
+      const x = p(a), y = p(b);
+      return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+    } catch (e) { return a; }
+  }
+
+  /** apply a theme (config.theme) to `el` and everything inside it */
+  function applyTheme(el, t) {
+    t = t || {};
+    const p = THEMES[t.preset] || THEMES.studio;
+    const vars = Object.assign({}, BASE, p.vars);
+    if (t.bg) vars['--page-bg'] = t.bg;
+    if (/^#[0-9a-f]{6}$/i.test(t.accent || '')) {
+      vars['--active-a'] = mixHex(t.accent, '#ffffff', 0.25);
+      vars['--active-b'] = t.accent;
+      vars['--active-c'] = mixHex(t.accent, '#000000', 0.6);
+    }
+    vars['--key-radius'] = Math.max(0, Math.min(50, Number(t.key_shape ?? 16))) + '%';
+    vars['--gap-ratio'] = String(Math.max(0.04, Math.min(0.5, Number(t.gap ?? 20) / 100)));
+    vars['--icon-scale'] = String(Math.max(0.6, Math.min(1.4, Number(t.icon_size || 100) / 100)));
+    vars['--bg-image'] = t.bg_image ? `url("${String(t.bg_image).replace(/"/g, '%22')}")` : 'none';
+    vars['--bg-dim'] = t.bg_image ? String(Math.max(0, Math.min(90, Number(t.bg_dim ?? 45))) / 100) : '0';
+    for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+    el.dataset.theme = THEMES[t.preset] ? t.preset : 'studio';
+    el.dataset.ks = t.key_style || 'glass';
+    el.dataset.lbs = t.labels || 'normal';
+    el.dataset.plate = t.plate === false ? 'off' : 'on';
+    el.dataset.fx = t.press_fx === false ? 'off' : 'on';
+  }
+
+  // ===========================================================================
+  // shared info: time, weather, music
+  // ===========================================================================
+  const env = { h24: true, weather: null, weatherErr: '', url: (p) => p };
+  function setEnv(o) { Object.assign(env, o); }
+
+  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  function timeParts(tz) {
+    const d = new Date();
+    const local = { h: d.getHours(), m: d.getMinutes(), s: d.getSeconds(), y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate(), wd: d.getDay() };
+    if (!tz) return local;
+    try {
+      const f = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short',
+      });
+      const o = {};
+      for (const x of f.formatToParts(d)) o[x.type] = x.value;
+      const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday);
+      const p = { h: +o.hour % 24, m: +o.minute, s: +o.second, y: +o.year, mo: +o.month, d: +o.day, wd };
+      const diff = Math.round((Date.UTC(p.y, p.mo - 1, p.d) - Date.UTC(local.y, local.mo - 1, local.d)) / 86400000);
+      p.dayDiff = diff;
+      return p;
+    } catch (e) { return local; }
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  function fmtTime(p, h24, seconds) {
+    const h = h24 ? p.h : (p.h % 12 || 12);
+    return { main: (h24 ? pad(h) : h) + ':' + pad(p.m), sec: pad(p.s), ampm: h24 ? '' : (p.h < 12 ? '오전' : '오후'), seconds };
+  }
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+
+  function analogSVG(p, seconds) {
+    const hA = ((p.h % 12) + p.m / 60) * 30, mA = (p.m + p.s / 60) * 6, sA = p.s * 6;
+    let ticks = '';
+    for (let i = 0; i < 12; i++) ticks += `<line x1="50" y1="${i % 3 ? 8 : 6}" x2="50" y2="${i % 3 ? 12 : 14}" transform="rotate(${i * 30} 50 50)"/>`;
+    return `<svg class="analog" viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="47"/><g class="ticks">${ticks}</g>`
+      + `<line class="hh" x1="50" y1="53" x2="50" y2="28" transform="rotate(${hA} 50 50)"/>`
+      + `<line class="mh" x1="50" y1="54" x2="50" y2="15" transform="rotate(${mA} 50 50)"/>`
+      + (seconds ? `<line class="sh" x1="50" y1="58" x2="50" y2="12" transform="rotate(${sA} 50 50)"/>` : '')
+      + '<circle class="hub" cx="50" cy="50" r="3.2"/></svg>';
+  }
+
+  function monthGrid(p) {
+    const first = new Date(p.y, p.mo - 1, 1).getDay();
+    const days = new Date(p.y, p.mo, 0).getDate();
+    let h = DAYS.map((d, i) => `<i class="wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${d}</i>`).join('');
+    for (let i = 0; i < first; i++) h += '<i></i>';
+    for (let d = 1; d <= days; d++) {
+      const wd = (first + d - 1) % 7;
+      h += `<i class="${d === p.d ? 'today' : ''}${wd === 0 ? ' sun' : wd === 6 ? ' sat' : ''}">${d}</i>`;
+    }
+    return `<div class="mgrid">${h}</div>`;
+  }
+
+  function ddayText(date) {
+    const m = String(date || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!m) return { main: 'D-?', diff: null };
+    const n = new Date();
+    const diff = Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+    return { main: diff > 0 ? 'D-' + diff : diff === 0 ? 'D-DAY' : 'D+' + -diff, diff, md: `${+m[2]}/${+m[3]}` };
+  }
+
+  // WMO weather codes
+  const WMO = [
+    [[0], '맑음', 'sun', 'moon', '#ffc94a', '#c9d4ff'],
+    [[1], '대체로 맑음', 'cloudSun', 'cloudMoon', '#ffd36b', '#c9d4ff'],
+    [[2], '구름 조금', 'cloudSun', 'cloudMoon', '#e9dca0', '#c3cbe6'],
+    [[3], '흐림', 'cloud', 'cloud', '#b9c3d6', '#9fa9bd'],
+    [[45, 48], '안개', 'cloudFog', 'cloudFog', '#a7b0bd', '#8f98a6'],
+    [[51, 53, 55, 56, 57], '이슬비', 'cloudDrizzle', 'cloudDrizzle', '#86c1ff', '#86c1ff'],
+    [[61, 63, 66, 80, 81], '비', 'cloudRain', 'cloudRain', '#6ab0ff', '#6ab0ff'],
+    [[65, 67, 82], '강한 비', 'cloudRain', 'cloudRain', '#4f9bff', '#4f9bff'],
+    [[71, 73, 77, 85], '눈', 'cloudSnow', 'cloudSnow', '#e6f0ff', '#e6f0ff'],
+    [[75, 86], '많은 눈', 'cloudSnow', 'cloudSnow', '#ffffff', '#ffffff'],
+    [[95, 96, 99], '뇌우', 'cloudLightning', 'cloudLightning', '#c08cff', '#c08cff'],
+  ];
+  function wmo(code, day) {
+    const row = WMO.find((r) => r[0].includes(Number(code))) || WMO[3];
+    const night = day === 0;
+    return { text: row[1], icon: night ? row[3] : row[2], color: night ? row[5] : row[4] };
+  }
+  const AIR = [
+    { text: '좋음', color: '#5aa9ff' }, { text: '보통', color: '#4cc38a' },
+    { text: '나쁨', color: '#ffa25e' }, { text: '매우나쁨', color: '#ff6b70' },
+  ];
+  const temp = (v) => (v == null ? '—' : Math.round(v) + '°');
+  const wicon = (name, color, cls) => `<svg class="wi${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" style="--wc:${color}">${ICONS[name] || ICONS.cloud}</svg>`;
+
+  /** where the song is now: the PC reports it every 1.5 s, the screen moves it along in between */
+  function npPos(np, st) {
+    if (!np || np.pos == null || !np.dur) return null;
+    const p = np.pos + (np.playing && st && st._at ? (Date.now() - st._at) / 1000 : 0);
+    return Math.min(np.dur, p);
+  }
+
+  function timerView(a, st, key) {
+    const t = ((st || {}).timers || {})[key];
+    const run = t && t.running;
+    const elapsed = t ? t.elapsed + (run && st._at ? (Date.now() - st._at) / 1000 : 0) : 0;
+    if (a.type === 'stopwatch') return { text: fmtDur(elapsed), run, paused: !!t && !run && elapsed > 0, frac: null };
+    const dur = (Number(a.minutes) || 0) * 60 + (Number(a.seconds) || 0);
+    const left = Math.max(0, dur - elapsed);
+    const done = !!(t && (t.done || (run && left <= 0)));
+    return { text: done ? '끝!' : fmtDur(Math.ceil(left)), run: run && !done, paused: !!t && !run && !done && elapsed > 0, done, frac: dur ? left / dur : 0 };
+  }
+
+  // ===========================================================================
+  // info keys
+  // ===========================================================================
+  const INFO = new Set(['clock', 'calendar', 'weather', 'nowplaying', 'timer', 'stopwatch', 'dday', 'note']);
+
+  function infoKey(btn, a, st, ctx) {
+    const label = (btn.label || '').trim();
+    const L = (t) => `<div class="sm">${esc(t)}</div>`;
+    switch (a.type) {
+      case 'clock': {
+        const p = timeParts(a.tz);
+        const t = fmtTime(p, env.h24, a.seconds);
+        let sub = label;
+        if (!sub) sub = a.tz ? a.tz.split('/').pop().replace(/_/g, ' ') : `${p.mo}/${p.d} (${DAYS[p.wd]})`;
+        if (p.dayDiff) sub += p.dayDiff > 0 ? ' · 내일' : ' · 어제';
+        if (a.style === 'analog') {
+          return { html: `<div class="w w-an${label ? '' : ' solo'}">${analogSVG(p, a.seconds)}</div>${label ? `<div class="lb">${esc(label)}</div>` : ''}` };
+        }
+        return {
+          html: `<div class="w">${t.ampm ? `<div class="xs">${t.ampm}</div>` : ''}<div class="big clk">${t.main}${a.seconds ? `<span class="sec">${t.sec}</span>` : ''}</div>${L(sub)}</div>`,
+        };
+      }
+      case 'calendar': {
+        const p = timeParts('');
+        if (a.style === 'month') return { html: `<div class="w w-month"><div class="xs acc">${p.y}년 ${p.mo}월</div>${monthGrid(p)}</div>` };
+        return {
+          html: `<div class="w"><div class="sm acc">${label ? esc(label) + ' · ' : ''}${p.mo}월</div><div class="huge">${p.d}</div><div class="sm">${DAYS[p.wd]}요일</div></div>`,
+          cls: p.wd === 0 ? ['sun'] : [],
+        };
+      }
+      case 'weather': {
+        const W = env.weather;
+        if (!W) return { html: `<div class="w">${wicon('cloud', '#8b919c')}${L(env.weatherErr ? '날씨 없음' : '날씨 불러오는 중')}</div>`, cls: ['dim'] };
+        const c = W.current || {};
+        const show = a.show || 'now';
+        if (show === 'air') {
+          const air = W.air;
+          if (!air) return { html: `<div class="w">${wicon('wind', '#8b919c')}${L('미세먼지 정보 없음')}</div>` };
+          const g = AIR[air.grade] || AIR[1];
+          return {
+            html: `<div class="w"><div class="sm">${esc(label || '미세먼지')}</div><div class="mid" style="color:${g.color}">${g.text}</div>`
+              + `<div class="xs">미세 ${Math.round(air.pm10 ?? 0)} · 초미세 ${Math.round(air.pm25 ?? 0)}</div></div>`,
+            color: g.color,
+          };
+        }
+        if (show === 'hourly') {
+          const hs = [2, 4, 6].map((i) => W.hourly[i]).filter(Boolean);
+          return {
+            html: `<div class="w w-hours">${hs.map((h) => { const m = wmo(h.code, h.day); return `<div><div class="xs">${+h.t}시</div>${wicon(m.icon, m.color, 'sm')}<div class="sm b">${temp(h.temp)}</div></div>`; }).join('')}</div>${label ? `<div class="lb">${esc(label)}</div>` : ''}`,
+            color: '#6ab0ff',
+            cls: label ? ['has-lb'] : [],
+          };
+        }
+        if (show === 'detail') {
+          return {
+            html: `<div class="w w-rows"><div>${svg('thermometer')}<span>체감</span><b>${temp(c.feels)}</b></div><div>${svg('droplet')}<span>습도</span><b>${c.humidity ?? '—'}%</b></div><div>${svg('wind')}<span>바람</span><b>${c.wind != null ? Math.round(c.wind) : '—'}m/s</b></div></div>`,
+            color: '#7fd1ae',
+          };
+        }
+        if (show === 'today' || show === 'tomorrow') {
+          const d = W.daily[show === 'today' ? 0 : 1];
+          if (!d) return { html: `<div class="w">${L('정보 없음')}</div>` };
+          const m = wmo(d.code, 1);
+          return {
+            html: `<div class="w">${wicon(m.icon, m.color, 'md')}<div class="mid2"><span class="whi">${temp(d.max)}</span><span class="wlo">${temp(d.min)}</span></div>`
+              + `${L((label || (show === 'today' ? '오늘' : '내일')) + (d.pop != null ? ` · ${d.pop}%` : ''))}</div>`,
+            color: m.color,
+          };
+        }
+        const m = wmo(c.code, c.day);
+        return {
+          html: `<div class="w">${wicon(m.icon, m.color, 'md')}<div class="mid">${temp(c.temp)}</div>${L(label || m.text)}</div>`,
+          color: m.color,
+        };
+      }
+      case 'nowplaying': {
+        const np = st.np;
+        if (!np || !np.available) return { html: `<div class="w">${wicon('music', '#8b919c', 'md')}<div class="xs">재생 정보 없음</div></div>`, cls: ['dim'] };
+        if (!np.title) return { html: `<div class="w">${wicon('music', '#4cd28a', 'md')}<div class="xs">재생 중인 곡 없음</div></div>`, cls: ['idle'] };
+        const pos = npPos(np, st);
+        const art = np.art ? `<div class="np-art" style="background-image:url('${esc(env.url('/api/np/art?v=' + np.art))}')"></div><div class="np-shade"></div>` : '';
+        return {
+          html: `${art}${art ? '' : `<div class="np-ic">${wicon('music', '#4cd28a')}</div>`}<div class="np-txt"><div class="np-t">${esc(np.title)}</div><div class="np-a">${esc(np.artist || np.app || '')}</div></div>`
+            + (pos != null ? `<div class="meter np-bar"><i style="width:${(pos / np.dur) * 100}%"></i></div>` : '')
+            + `<div class="corner">${np.playing ? '<span class="eq"><i></i><i></i><i></i></span>' : svg('pause')}</div>`,
+          cls: [art ? 'has-art' : '', np.playing ? 'playing' : 'paused'].filter(Boolean),
+        };
+      }
+      case 'timer':
+      case 'stopwatch': {
+        const v = timerView(a, st, ctx.key);
+        const cls = [];
+        if (v.done) cls.push('alert', 'blink');
+        else if (v.run) cls.push('running');
+        else if (v.paused) cls.push('paused');
+        const sub = v.done ? (label || '타이머') : v.paused ? '일시정지' : (label || (a.type === 'timer' ? '타이머' : '스톱워치'));
+        return {
+          html: `<div class="w"><div class="sm">${esc(sub)}</div><div class="mid tn">${v.text}</div></div>`
+            + (v.frac != null && !v.done ? `<div class="meter"><i style="width:${v.frac * 100}%"></i></div>` : ''),
+          cls,
+        };
+      }
+      case 'dday': {
+        const d = ddayText(a.date);
+        return {
+          html: `<div class="w"><div class="sm">${esc(label || 'D-day')}</div><div class="mid">${d.main}</div><div class="xs">${d.md ? d.md : '날짜를 정하세요'}</div></div>`,
+          cls: d.diff === 0 ? ['active'] : [],
+        };
+      }
+      case 'note': {
+        const text = String(a.text || '');
+        const n = text.replace(/\s/g, '').length;
+        const size = n <= 2 ? 34 : n <= 4 ? 24 : n <= 8 ? 17 : n <= 16 ? 13 : n <= 30 ? 10.5 : 8.5;
+        return { html: `<div class="w"><div class="note" style="font-size:${size}cqh">${esc(text)}</div></div>` };
+      }
+    }
+    return { html: '' };
+  }
+
+  function infoSig(a, st, key) {
+    switch (a.type) {
+      case 'clock': { const p = timeParts(a.tz); return [p.h, p.m, a.seconds || a.style === 'analog' ? p.s : 0, p.d, env.h24]; }
+      case 'calendar': case 'dday': return new Date().toDateString();
+      case 'weather': return [env.weatherRev, env.weatherErr];
+      case 'nowplaying': { const np = st.np || {}; const p = npPos(np, st); return [np.title, np.artist, np.playing, np.art, np.available, p == null ? '' : Math.floor(p)]; }
+      case 'timer': case 'stopwatch': return JSON.stringify(timerView(a, st, key));
+      default: return '';
+    }
+  }
+
+
+  window.Deck = {
+    ICONS, COLORS, METRICS, THEMES, fit, typeColor, svg, esc, isUrl, renderKey, builtinIcon, signature, metricText,
+    spark, rate, youtubeEmbed, applyTheme, env, setEnv, wmo, AIR, temp, wicon, timeParts, fmtTime, fmtDur, analogSVG,
+    monthGrid, ddayText, npPos, DAYS, timerView, INFO,
+  };
 })();
