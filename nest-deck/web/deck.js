@@ -22,6 +22,8 @@
     layers: '<path d="M12 2 2 7l10 5 10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
     moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
     plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -114,7 +116,7 @@
   function typeColor(a) {
     switch (a.type) {
       case 'mic_toggle': case 'mic_mute': case 'mic_unmute': return '#5ee0a0';
-      case 'volume': case 'mute_toggle': return '#3fd6c4';
+      case 'volume': case 'mute_toggle': case 'audio_device': return '#3fd6c4';
       case 'media': return '#ffa25e';
       case 'open': return /^steam:/i.test(a.target || '') ? '#9fb7d8' : '#7f9cff';
       case 'hotkey': return '#b9c3d6';
@@ -231,6 +233,13 @@
         if (a.op === 'skip') return Number(a.value) < 0 ? 'back' : 'fwd';
         return { next: 'next', prev: 'prev', shuffle: 'shuffle', play: 'play', pause: 'pause' }[a.op] || 'music';
       }
+      case 'audio_device': {
+        if (a.mode === 'menu') return 'sliders';
+        const cur = a.flow === 'in' ? st.dev_in : st.dev_out;
+        if (a.mode === 'set') return KIND_ICON[a.device_kind] || (a.flow === 'in' ? 'mic' : 'vol');
+        if (a.mode === 'toggle') return audioSide(a, st) === 'b' ? 'headphones' : 'vol';
+        return KIND_ICON[(cur || {}).kind] || 'vol';
+      }
       case 'music_open': return 'list';
       case 'home': return 'home';
       case 'theme': return 'palette';
@@ -246,10 +255,35 @@
     }
   }
 
+  const KIND_ICON = { headphones: 'headphones', speaker: 'vol', monitor: 'monitor', mic: 'mic' };
+  /** which side of a speaker/earphone key is in use now: 'a', 'b' or '' (some other device) */
+  function audioSide(a, st) {
+    const cur = st.dev_out;
+    if (!cur) return '';
+    if (a.b && cur.id === a.b) return 'b';
+    if (a.a && cur.id === a.a) return 'a';
+    if (!a.b && cur.kind === 'headphones') return 'b';
+    if (!a.a && cur.kind !== 'headphones') return 'a';
+    return '';
+  }
+
   /** {alert, active, label, offline} for keys that show live state */
   function liveState(a, st) {
     const obs = st.obs || {};
     const out = {};
+    if (a.type === 'audio_device') {
+      const cur = (a.flow === 'in' ? st.dev_in : st.dev_out) || null;
+      if (a.mode === 'toggle') {
+        const side = audioSide(a, st);
+        out.label = side === 'b' ? (a.b_label || '이어폰') : side === 'a' ? (a.a_label || '스피커') : (cur ? cur.short : '');
+        if (side === 'b') out.active = true;
+      } else if (a.mode === 'set') {
+        if (cur && a.device && cur.id === a.device) out.active = true;
+        out.fallback = a.device_short || '';
+      } else if (a.mode === 'cycle' && cur) {
+        out.label = cur.short;
+      }
+    }
     if (a.type === 'mic_toggle' && st.mic_muted) { out.alert = true; out.label = '마이크 꺼짐'; }
     if (a.type === 'mute_toggle' && st.muted) { out.alert = true; out.label = '소리 꺼짐'; }
     if (a.type === 'music') {
@@ -315,7 +349,7 @@
     }
 
     const live = liveState(a, st);
-    let label = btn.label || '';
+    let label = btn.label || live.fallback || '';
     if (live.label) label = live.label;
     if (live.alert) el.classList.add('alert');
     if (live.active) el.classList.add('active');
@@ -371,6 +405,7 @@
     else if (a.type === 'volume' || a.type === 'mute_toggle') live = [st.volume, st.muted];
     else if (a.type === 'obs') live = JSON.stringify(liveState(a, st)) + (a.op === 'mute' ? JSON.stringify((st.obs || {}).muted) : '');
     else if (a.type === 'monitor') live = [st.sys && st.sys.t, a.metric];
+    else if (a.type === 'audio_device') live = JSON.stringify([(st.dev_out || {}).id, (st.dev_in || {}).id]);
     else if (a.type === 'music') live = JSON.stringify([(st.np || {}).playing, (st.np || {}).title ? 1 : 0, (st.np || {}).shuffle, (st.np || {}).repeat]);
     else if (INFO.has(a.type)) live = infoSig(a, st, key);
     return JSON.stringify(btn) + '|' + live;
@@ -741,7 +776,7 @@
 
   window.Deck = {
     ICONS, COLORS, METRICS, THEMES, fit, typeColor, svg, esc, isUrl, renderKey, builtinIcon, signature, metricText,
-    spark, rate, youtubeEmbed, applyTheme, env, setEnv, wmo, AIR, temp, wicon, timeParts, fmtTime, fmtDur, analogSVG,
+    spark, rate, KIND_ICON, youtubeEmbed, applyTheme, env, setEnv, wmo, AIR, temp, wicon, timeParts, fmtTime, fmtDur, analogSVG,
     monthGrid, ddayText, npPos, DAYS, timerView, INFO,
   };
 })();

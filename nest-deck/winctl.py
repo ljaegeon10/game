@@ -59,8 +59,67 @@ class ComWorker:
 # audio
 # ----------------------------------------------------------------------------
 E_RENDER, E_CAPTURE = 0, 1
-E_CONSOLE = 0
-DEVICE_STATE_ACTIVE = 1
+E_CONSOLE, E_MULTIMEDIA, E_COMMUNICATIONS = 0, 1, 2
+DEVICE_STATE_ACTIVE, DEVICE_STATE_UNPLUGGED = 1, 8
+PKEY_FRIENDLY_NAME = "{A45C254E-DF1C-4EFD-8020-67D146A850E0} 14"
+CLSID_POLICY_CONFIG = None  # set on first use (needs comtypes)
+
+_POLICY = {}
+
+
+def _policy_config():
+    """IPolicyConfig: the (undocumented, but long-stable) interface Windows' own sound
+    settings use to change the default device. Only SetDefaultEndpoint is called; the
+    methods before it are declared just to keep the vtable in order."""
+    global CLSID_POLICY_CONFIG
+    if "i" in _POLICY:
+        return _POLICY["i"]
+    from ctypes import c_int
+    from ctypes.wintypes import LPCWSTR
+
+    from comtypes import COMMETHOD, GUID, HRESULT, IUnknown
+
+    CLSID_POLICY_CONFIG = GUID("{870AF99C-171D-4F9E-AF0D-E63DF40C2BC9}")
+
+    class IPolicyConfig(IUnknown):
+        _iid_ = GUID("{F8679F50-850A-41CF-9C72-430F290290C8}")
+        _methods_ = [COMMETHOD([], HRESULT, name) for name in (
+            "GetMixFormat", "GetDeviceFormat", "ResetDeviceFormat", "SetDeviceFormat",
+            "GetProcessingPeriod", "SetProcessingPeriod", "GetShareMode", "SetShareMode",
+            "GetPropertyValue", "SetPropertyValue")] + [
+            COMMETHOD([], HRESULT, "SetDefaultEndpoint", (["in"], LPCWSTR, "deviceId"), (["in"], c_int, "role")),
+        ]
+
+    _POLICY["i"] = IPolicyConfig
+    return IPolicyConfig
+
+
+_GENERIC = ("스피커", "헤드폰", "헤드셋", "이어폰", "마이크", "라인", "디지털 오디오", "speakers", "speaker",
+            "headphones", "headset", "earphones", "headset earphone", "headset microphone", "microphone", "line", "digital audio", "마이크 배열", "microphone array")
+
+
+def describe_device(dev_id: str, name: str, connected: bool, flow: str) -> dict:
+    """id, name, a short name for a key, and a kind for its icon."""
+    import re
+
+    low = name.lower()
+    if re.search(r"head ?phone|headset|earphone|earbud|buds|airpods|헤드폰|헤드셋|이어폰|이어버드|hands-free|핸즈프리|\bw[hf]-", low):
+        kind = "headphones"
+    elif flow == "in":
+        kind = "mic"
+    elif re.search(r"monitor|display|hdmi|nvidia|tv\b|모니터|displayport|amd high definition", low):
+        kind = "monitor"
+    else:
+        kind = "speaker"
+    # "스피커(Realtek(R) Audio)": the part before the brackets is the name the user can set in
+    # Windows; when it's still a generic one, the hardware name in the brackets says more
+    m = re.match(r"^(.*?)\s*\((.*)\)\s*$", name)
+    short = name
+    if m:
+        head, inner = m.group(1).strip(), re.sub(r"^\d+\s*-\s*", "", m.group(2).strip())
+        short = inner if head.lower() in _GENERIC else head
+    return {"id": dev_id, "name": name, "short": short[:40], "kind": kind, "connected": connected}
+
 
 
 class WinAudio:
@@ -121,6 +180,55 @@ class WinAudio:
             raise RuntimeError("스피커 장치를 찾지 못했습니다")
         spk.SetMute(0 if spk.GetMute() else 1, None)
 
+    # -- devices -------------------------------------------------------------
+    def _name(self, dev) -> str:
+        """Friendly name ("스피커(Realtek(R) Audio)"), read without touching other properties."""
+        try:
+            store = dev.OpenPropertyStore(0)  # STGM_READ
+            for j in range(store.GetCount()):
+                pk = store.GetAt(j)
+                if str(pk).upper().startswith(PKEY_FRIENDLY_NAME):
+                    return str(store.GetValue(pk).GetValue())
+        except Exception:
+            pass
+        try:
+            from pycaw.pycaw import AudioUtilities
+
+            return AudioUtilities.CreateDevice(dev).FriendlyName or dev.GetId()
+        except Exception:
+            return dev.GetId()
+
+    def _default_id(self, flow, role=E_CONSOLE):
+        try:
+            return self._create().GetDefaultAudioEndpoint(flow, role).GetId()
+        except Exception:
+            return None
+
+    def devices(self) -> dict:
+        out = {}
+        for flow, key in ((E_RENDER, "out"), (E_CAPTURE, "in")):
+            items = []
+            try:
+                col = self._create().EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE | DEVICE_STATE_UNPLUGGED)
+                for i in range(col.GetCount()):
+                    dev = col.Item(i)
+                    items.append(describe_device(dev.GetId(), self._name(dev), dev.GetState() == DEVICE_STATE_ACTIVE, key))
+            except Exception:
+                pass
+            out[key] = items
+            out["default_" + key] = self._default_id(flow)
+            out["comm_" + key] = self._default_id(flow, E_COMMUNICATIONS)
+        return out
+
+    def set_default(self, device_id: str, comms: bool = True) -> None:
+        from comtypes import CLSCTX_ALL, CoCreateInstance
+
+        iface = _policy_config()  # also sets CLSID_POLICY_CONFIG
+        policy = CoCreateInstance(CLSID_POLICY_CONFIG, iface, CLSCTX_ALL)
+        roles = (E_CONSOLE, E_MULTIMEDIA, E_COMMUNICATIONS) if comms else (E_CONSOLE, E_MULTIMEDIA)
+        for role in roles:
+            policy.SetDefaultEndpoint(device_id, role)
+
     # -- microphone ----------------------------------------------------------
     def mic_set(self, muted: bool) -> None:
         # every active microphone, so the one Discord / Zoom picked is covered too
@@ -142,6 +250,29 @@ class FakeAudio:
 
     def __init__(self) -> None:
         self.s = {"volume": 40, "muted": False, "mic_muted": False}
+        self.devs = {
+            "out": [describe_device("{fake-out-1}", "스피커(Realtek(R) Audio)", True, "out"),
+                    describe_device("{fake-out-2}", "헤드폰(WH-1000XM4 Stereo)", True, "out"),
+                    describe_device("{fake-out-3}", "LG ULTRAGEAR(NVIDIA High Definition Audio)", True, "out"),
+                    describe_device("{fake-out-4}", "헤드폰(AirPods Pro)", False, "out")],
+            "in": [describe_device("{fake-in-1}", "마이크(Realtek(R) Audio)", True, "in"),
+                   describe_device("{fake-in-2}", "헤드셋(WH-1000XM4 Hands-Free AG Audio)", True, "in")],
+        }
+        self.default = {"out": "{fake-out-1}", "in": "{fake-in-1}"}
+
+    def devices(self) -> dict:
+        d = {k: [dict(x) for x in v] for k, v in self.devs.items()}
+        for k in ("out", "in"):
+            d["default_" + k] = d["comm_" + k] = self.default[k]
+        return d
+
+    def set_default(self, device_id: str, comms: bool = True) -> None:
+        for k, items in self.devs.items():
+            if any(x["id"] == device_id for x in items):
+                self.default[k] = device_id
+                print("[fake] 기본 장치:", next(x["name"] for x in items if x["id"] == device_id))
+                return
+        raise RuntimeError("없는 장치")
 
     def state(self) -> dict:
         return dict(self.s)

@@ -561,12 +561,94 @@ def run_action(action: dict, phase: str = "tap", key: str = "test") -> None:
                 except Exception as exc:
                     log("재생 실패:", exc)
             threading.Thread(target=later, daemon=True).start()
+    elif kind == "audio_device":
+        audio_switch(action)
     elif kind == "theme":
         set_theme(action.get("preset", "next"))
     elif kind in ("page", "folder", "home", "clock", "calendar", "dday", "note", "weather"):
         pass  # shown / handled by the panel
     else:
         raise ValueError(f"모르는 동작: {kind}")
+
+
+_DEVS = {"at": 0.0, "data": None}
+_DEVS_LOCK = threading.Lock()
+
+
+def audio_devices(max_age: float = 2.0) -> dict:
+    """Output / input devices and which are default; read at most every couple of seconds."""
+    with _DEVS_LOCK:
+        if _DEVS["data"] is None or time.time() - _DEVS["at"] > max_age:
+            try:
+                _DEVS["data"] = COM.call(AUDIO.devices, timeout=5)
+            except Exception as exc:
+                _DEVS["data"] = {"out": [], "in": [], "error": str(exc)}
+            _DEVS["at"] = time.time()
+        return _DEVS["data"]
+
+
+def _find_device(devs: dict, flow: str, dev_id: str, name: str = ""):
+    items = devs.get(flow, [])
+    hit = next((d for d in items if d["id"] == dev_id), None) if dev_id else None
+    if hit is None and name:  # the id can change (e.g. driver reinstall); the name usually doesn't
+        hit = next((d for d in items if d["name"] == name), None)
+    return hit
+
+
+def _guess_device(devs: dict, flow: str, kind: str, avoid: str = ""):
+    items = [d for d in devs.get(flow, []) if d["id"] != avoid]
+    return (next((d for d in items if d["kind"] == kind and d["connected"]), None)
+            or next((d for d in items if d["kind"] == kind), None))
+
+
+def switch_device(flow: str, dev: dict, comms: bool = True) -> None:
+    what = "출력 장치" if flow == "out" else "마이크"
+    if not dev:
+        raise ValueError(f"바꿀 {what}를 골라 주세요")
+    if not dev.get("connected"):
+        raise ValueError(f"'{dev['short']}' 장치가 연결되어 있지 않아요")
+    COM.call(AUDIO.set_default, dev["id"], bool(comms))
+    _DEVS["at"] = 0.0  # read again on the next state
+    log(f"{what}:", dev["name"])
+
+
+def audio_switch(action: dict) -> None:
+    flow = "in" if action.get("flow") == "in" else "out"
+    mode = action.get("mode", "toggle")
+    comms = action.get("comms", True) is not False
+    devs = audio_devices(0)
+    cur = devs.get("default_" + flow)
+    if mode == "menu":
+        return  # the panel shows the device list
+    if mode == "set":
+        dev = _find_device(devs, flow, action.get("device", ""), action.get("device_name", ""))
+        switch_device(flow, dev, comms)
+        mic = _find_device(devs, "in", action.get("mic", ""), action.get("mic_name", "")) if flow == "out" else None
+        if mic and mic.get("connected"):
+            switch_device("in", mic, comms)
+        return
+    if mode == "cycle":
+        items = [d for d in devs.get(flow, []) if d["connected"]]
+        if not items:
+            raise ValueError("연결된 장치가 없어요")
+        i = next((n for n, d in enumerate(items) if d["id"] == cur), -1)
+        switch_device(flow, items[(i + 1) % len(items)], comms)
+        return
+    # toggle between "speaker" (a) and "earphone" (b)
+    a = _find_device(devs, "out", action.get("a", ""), action.get("a_name", "")) or _guess_device(devs, "out", "speaker")
+    b = (_find_device(devs, "out", action.get("b", ""), action.get("b_name", ""))
+         or _guess_device(devs, "out", "headphones", avoid=(a or {}).get("id", "")))
+    if not a or not b:
+        raise ValueError("스피커와 이어폰으로 쓸 장치를 골라 주세요")
+    to_b = cur != b["id"]
+    dev, other = (b, a) if to_b else (a, b)
+    if not dev.get("connected"):
+        raise ValueError(f"'{action.get('b_label' if to_b else 'a_label') or dev['short']}' 장치가 연결되어 있지 않아요")
+    switch_device("out", dev, comms)
+    mic = _find_device(devs, "in", action.get("b_mic" if to_b else "a_mic", ""),
+                       action.get("b_mic_name" if to_b else "a_mic_name", ""))
+    if mic and mic.get("connected"):
+        switch_device("in", mic, comms)
 
 
 MUSIC_OPS = ("play_pause", "play", "pause", "next", "prev", "shuffle", "repeat", "seek", "skip")
@@ -613,6 +695,10 @@ def current_state() -> dict:
         audio = COM.call(AUDIO.state, timeout=5)
     except Exception as exc:
         audio = {"volume": None, "muted": None, "mic_muted": None, "error": str(exc)}
+    devs = audio_devices()
+    for flow in ("out", "in"):
+        d = _find_device(devs, flow, devs.get("default_" + flow) or "")
+        audio["dev_" + flow] = {k: d[k] for k in ("id", "short", "kind")} if d else None
     return {**audio, "rev": CONFIG.rev, "hub": HUB.info(), "obs": OBS.state, "fg": FG["exe"],
             "sys": SYS.values, "weather_rev": WEATHER.rev, "np": NP.state, "timers": TIMERS.snapshot()}
 
@@ -727,6 +813,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(404, b"", "image/png")
                 ctype = "image/png" if art[:4] == b"\x89PNG" else "image/jpeg"
                 return self._send(200, art, ctype, {"Cache-Control": "max-age=3600"})
+            if route == "/api/audio/devices":
+                return self._json(audio_devices(0))
             if route == "/api/icon":
                 q = self._query()
                 img = plugins.steam_icon(q["steam"]) if q.get("steam") else winctl.app_icon(q.get("t", ""))
@@ -795,6 +883,25 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": str(exc)})
                 time.sleep(0.4)
                 return self._json({"ok": True, "np": NP.state})
+            if route == "/api/audio/set":
+                # a device picked on the hub's sound overlay
+                body = self._body()
+                flow = "in" if body.get("flow") == "in" else "out"
+                try:
+                    op = body.get("op")
+                    if op == "step":
+                        COM.call(AUDIO.volume_step, float(body.get("value", 5)))
+                    elif op == "set":
+                        COM.call(AUDIO.volume_set, float(body.get("value", 30)))
+                    elif op == "mute":
+                        COM.call(AUDIO.mute_toggle)
+                    elif op == "mic":
+                        COM.call(AUDIO.mic_toggle)
+                    else:
+                        switch_device(flow, _find_device(audio_devices(0), flow, body.get("id", "")), True)
+                except Exception as exc:
+                    return self._json({"ok": False, "error": str(exc)})
+                return self._json({"ok": True, "devices": audio_devices(0), "state": current_state()})
             if not self.is_local:
                 return self._json({"error": "PC에서만 할 수 있습니다"}, 403)
             if route == "/api/config":

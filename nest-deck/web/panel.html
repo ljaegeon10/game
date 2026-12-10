@@ -208,6 +208,28 @@
   #wxBody .now { grid-row: span 1; }
   #wxBody .wide { grid-column: 1 / -1; }
 
+  /* ---------- sound devices ---------- */
+  #sndBody { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr; gap: 2.2vh 2vw; padding: 0 3vw 3vh; }
+  #sndBody .side { display: grid; grid-template-rows: 1fr auto; gap: 2.2vh; min-height: 0; }
+  .devs { display: flex; flex-direction: column; gap: 1vh; overflow: auto; min-height: 0; }
+  .dev { display: flex; align-items: center; gap: 1.4vw; padding: 1.4vh 1.2vw; border-radius: 2vh; background: rgba(127,127,127,.1); }
+  .dev .di { width: 6.4vh; height: 6.4vh; border-radius: 50%; display: grid; place-items: center; background: rgba(127,127,127,.18); flex: none; color: var(--ink); }
+  .dev .di svg, .dev .ck svg, .vrow svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .dev .dm { flex: 1; min-width: 0; }
+  .dev b { display: block; font-size: 2.7vh; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev small { display: block; font-size: 1.9vh; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .3vh; }
+  .dev .ck { width: 4.4vh; height: 4.4vh; flex: none; color: var(--active-b); display: grid; place-items: center; }
+  .dev.cur { background: color-mix(in srgb, var(--active-b) 22%, transparent); box-shadow: inset 0 0 0 .3vh var(--active-b); }
+  .dev.cur .di { background: var(--active-b); color: #fff; }
+  .dev.off { opacity: .4; }
+  .dev:active { transform: scale(.98); }
+  .vrow { display: flex; align-items: center; gap: 1.4vw; }
+  .vrow > div[data-vol] { width: 8vh; height: 8vh; border-radius: 50%; display: grid; place-items: center; background: rgba(127,127,127,.18); flex: none; color: var(--ink); }
+  .vrow > div[data-vol].on { background: #ff5a5f; color: #fff; }
+  .vrow .vb { flex: 1; height: 2vh; border-radius: 99px; background: rgba(127,127,127,.25); overflow: hidden; }
+  .vrow .vb i { display: block; height: 100%; background: var(--active-b); border-radius: inherit; }
+  .vrow .vn { font-size: 3.4vh; font-weight: 700; width: 7vh; text-align: right; font-variant-numeric: tabular-nums; }
+
   /* ---------- player ---------- */
   #npBody { flex: 1; min-height: 0; display: flex; align-items: center; gap: 4vw; padding: 0 5vw 5vh; }
   #npArt { height: 62vh; width: 62vh; border-radius: 3vh; background: #1a1c20 center / cover; flex: none; display: grid; place-items: center; box-shadow: 0 2vh 6vh rgba(0,0,0,.45); }
@@ -258,6 +280,10 @@
       <div class="ctl" id="npCtl"></div>
     </div>
   </div>
+</div>
+<div class="overlay themed-bg" id="sndOv">
+  <div class="ov-bar"><div class="ov-title">사운드</div><div class="ov-close" data-close="sndOv"></div></div>
+  <div id="sndBody"><div class="card" id="sndOut"></div><div class="side"><div class="card" id="sndIn"></div><div class="card" id="sndVol"></div></div></div>
 </div>
 <div id="home" class="themed-bg"><div class="photo" id="ph0"></div><div class="photo" id="ph1"></div><div class="shade" id="phShade" hidden></div><div id="homeBody"></div></div>
 
@@ -358,6 +384,7 @@
     refreshKeys();
     if ($('monOv').classList.contains('open')) drawMonitor();
     if ($('npOv').classList.contains('open')) drawPlayer();
+    if ($('sndOv').classList.contains('open')) { drawSound(); if (Date.now() - sndAt > 5000) loadSound(); }
     renderHeader();
   }
 
@@ -414,7 +441,8 @@
       const rec = o.streaming ? (o.recording ? '방송 · 녹화' : '방송 중') : o.recording ? (o.rec_paused ? '녹화 일시정지' : '녹화 중') : '';
       if (rec) parts.push(`<div class="chip rec">${rec}</div>`);
       if (s.mic_muted != null) parts.push(`<div class="chip${s.mic_muted ? ' alert' : ''}">${svg(s.mic_muted ? 'micOff' : 'mic')}${s.mic_muted ? '꺼짐' : ''}</div>`);
-      if (typeof s.volume === 'number') parts.push(`<div class="chip">${svg(s.muted ? 'volX' : 'vol')}${s.muted ? '꺼짐' : s.volume}</div>`);
+      const outKind = (s.dev_out || {}).kind;
+      if (typeof s.volume === 'number') parts.push(`<div class="chip">${svg(s.muted ? 'volX' : outKind === 'headphones' ? 'headphones' : 'vol')}${s.muted ? '꺼짐' : s.volume}</div>`);
     }
     parts.push('<div class="dot"></div>');
     const html = parts.join('');
@@ -608,6 +636,41 @@
     } catch (e) { toast('PC에 닿지 않아요'); }
   }
 
+  // sound devices
+  let sndDevs = null, sndAt = 0;
+  async function loadSound() {
+    try { sndDevs = await api('/api/audio/devices'); sndAt = Date.now(); drawSound(); } catch (e) { /* keep the last list */ }
+  }
+  function devRows(list, cur, flow) {
+    if (!list || !list.length) return '<div class="devs"><div class="dev off"><div class="dm"><b>장치가 없어요</b></div></div></div>';
+    const ordered = [...list].sort((x, y) => (y.connected - x.connected));
+    return `<div class="devs">${ordered.map((d) => `<div class="dev${d.id === cur ? ' cur' : ''}${d.connected ? '' : ' off'}" data-dev="${esc(d.id)}" data-flow="${flow}">`
+      + `<div class="di">${svg(Deck.KIND_ICON[d.kind] || 'vol')}</div><div class="dm"><b>${esc(d.short)}</b><small>${esc(d.connected ? d.name : '연결 안 됨 · ' + d.name)}</small></div>`
+      + `<div class="ck">${d.id === cur ? svg('check') : ''}</div></div>`).join('')}</div>`;
+  }
+  function drawSound() {
+    const D = sndDevs || { out: [], in: [] };
+    const curOut = (state.dev_out || {}).id || D.default_out, curIn = (state.dev_in || {}).id || D.default_in;
+    const out = card('출력 장치', 'vol', devRows(D.out, curOut, 'out'));
+    const inn = card('마이크', 'mic', devRows(D.in, curIn, 'in'));
+    const v = typeof state.volume === 'number' ? state.volume : 0;
+    const vol = card('볼륨', 'sliders', `<div class="vrow"><div data-vol="mute" class="${state.muted ? 'on' : ''}">${svg(state.muted ? 'volX' : 'vol')}</div>`
+      + `<div data-vol="down">${svg('minus')}</div><div class="vb"><i style="width:${state.muted ? 0 : v}%"></i></div><div data-vol="up">${svg('plus')}</div>`
+      + `<div class="vn">${state.muted ? '꺼짐' : v}</div><div data-vol="mic" class="${state.mic_muted ? 'on' : ''}">${svg(state.mic_muted ? 'micOff' : 'mic')}</div></div>`);
+    for (const [id, html] of [['sndOut', out], ['sndIn', inn], ['sndVol', vol]]) {
+      const el = $(id);
+      if (el._html !== html) { el.outerHTML = html.replace('<div class="card ', `<div id="${id}" class="card `); $(id)._html = html; }
+    }
+  }
+  async function sound(body) {
+    try {
+      const r = await api('/api/audio/set', body);
+      if (!r.ok) toast(r.error || '안 됐어요');
+      if (r.devices) sndDevs = r.devices;
+      if (r.state) setState(r.state); else drawSound();
+    } catch (e) { toast('PC에 닿지 않아요'); }
+  }
+
   // ---------- home screen ----------
   const homeOpen = () => $('home').classList.contains('open');
   let photoIdx = -1, photoAt = 0, photoLayer = 0;
@@ -744,6 +807,7 @@
       $('monOv').classList.add('open'); $('monGrid').innerHTML = ''; drawMonitor(); return;
     }
     if (a.type === 'monitor' && a.press === 'none') return;
+    if (a.type === 'audio_device' && a.mode === 'menu') { drawSound(); $('sndOv').classList.add('open'); loadSound(); return; }
     if (a.type === 'multi') toast('매크로 실행', true);
     send(i, el, 'tap');
   }
@@ -788,6 +852,22 @@
       const bar = target.closest && target.closest('#npSeek');
       const np = state.np || {};
       if (bar && np.dur) { const r = bar.getBoundingClientRect(); media('seek', Math.max(0, Math.min(1, (x - r.left) / r.width)) * np.dur); }
+      return;
+    }
+    if ($('sndOv').classList.contains('open')) {
+      const d = target.closest && target.closest('[data-dev]');
+      if (d) {
+        if (d.classList.contains('cur')) return;
+        if (d.classList.contains('off')) { toast('연결되어 있지 않은 장치예요'); return; }
+        document.querySelectorAll('#sndOv .dev[data-flow="' + d.dataset.flow + '"]').forEach((x) => x.classList.toggle('cur', x === d));
+        sound({ flow: d.dataset.flow, id: d.dataset.dev });
+        return;
+      }
+      const v = target.closest && target.closest('[data-vol]');
+      if (v) {
+        const op = v.dataset.vol;
+        sound(op === 'up' ? { op: 'step', value: 5 } : op === 'down' ? { op: 'step', value: -5 } : { op });
+      }
       return;
     }
     if (anyOverlay()) return;

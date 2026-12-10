@@ -214,6 +214,9 @@ def F_FOCUS(default_hint: str = "") -> dict:
             "hint": "비워 두면 지금 앞에 있는 창이나 전역 단축키로 갑니다. 여러 개면 쉼표로 구분 " + default_hint}
 
 
+F_COMMS = {"key": "comms", "type": "check", "label": "통화용 기본 장치도 같이 바꾸기 (디스코드·줌 등이 '기본값'을 쓸 때)"}
+
+
 def item(id_, name, icon, template, fields=(), desc="", label=None, color=None, hold=False):
     out = {"id": id_, "name": name, "icon": icon, "template": template, "fields": list(fields),
            "desc": desc, "label": label if label is not None else name}
@@ -256,6 +259,36 @@ def build_catalog(start_menu: list[dict], installed: dict, games: list[dict], ob
         item("audio.vol_set", "볼륨 맞추기", "vol", {"type": "volume", "set": 30},
              [{"key": "set", "type": "number", "label": "볼륨 (0–100)"}], label="볼륨 30"),
         item("audio.mute", "소리 끄기/켜기", "volX", {"type": "mute_toggle"}, label="소리 끄기"),
+        item("audio.switch", "스피커 ↔ 이어폰", "headphones",
+             {"type": "audio_device", "mode": "toggle", "a": "", "b": "", "a_label": "스피커", "b_label": "이어폰",
+              "comms": True},
+             [{"key": "a", "type": "source", "source": "audio_out", "label": "스피커로 쓸 장치",
+               "none": "자동 (스피커로 보이는 장치)"},
+              {"key": "b", "type": "source", "source": "audio_out", "label": "이어폰으로 쓸 장치",
+               "none": "자동 (헤드폰으로 보이는 장치)"},
+              {"key": "a_label", "type": "text", "label": "스피커일 때 키 글자"},
+              {"key": "b_label", "type": "text", "label": "이어폰일 때 키 글자"},
+              {"key": "a_mic", "type": "source", "source": "audio_in", "label": "스피커일 때 마이크", "none": "바꾸지 않음"},
+              {"key": "b_mic", "type": "source", "source": "audio_in", "label": "이어폰일 때 마이크", "none": "바꾸지 않음",
+               "hint": "헤드셋 마이크로 같이 바꾸고 싶을 때"},
+              F_COMMS],
+             desc="누를 때마다 소리가 나오는 장치를 스피커와 이어폰(헤드셋) 사이에서 바꿉니다. "
+                  "키에 지금 쓰는 쪽이 표시돼요. 마이크도 같이 바꿀 수 있어요.",
+             label=""),
+        item("audio.out_set", "출력 장치로 바꾸기", "vol",
+             {"type": "audio_device", "mode": "set", "device": "", "comms": True},
+             [{"key": "device", "type": "source", "source": "audio_out", "label": "바꿀 장치"},
+              {"key": "mic", "type": "source", "source": "audio_in", "label": "마이크도 같이", "none": "바꾸지 않음"},
+              F_COMMS],
+             desc="누르면 소리가 이 장치로 나옵니다. 지금 쓰는 장치면 키가 빛나요.", label=""),
+        item("audio.out_cycle", "출력 장치 돌아가며", "repeat", {"type": "audio_device", "mode": "cycle", "comms": True},
+             [F_COMMS], desc="누를 때마다 연결된 출력 장치를 차례로 바꿉니다. 키에 지금 장치 이름이 나와요.", label=""),
+        item("audio.in_set", "마이크 장치로 바꾸기", "mic",
+             {"type": "audio_device", "flow": "in", "mode": "set", "device": "", "comms": True},
+             [{"key": "device", "type": "source", "source": "audio_in", "label": "바꿀 마이크"}, F_COMMS],
+             desc="기본 마이크를 이 장치로 바꿉니다.", label=""),
+        item("audio.menu", "사운드 장치 고르기", "sliders", {"type": "audio_device", "mode": "menu"},
+             desc="누르면 허브에 출력 장치·마이크 목록과 볼륨이 떠서 바로 골라 바꿀 수 있어요.", label="사운드"),
     ]})
 
     cats.append({"id": "media", "name": "미디어", "icon": "playPause", "actions": [

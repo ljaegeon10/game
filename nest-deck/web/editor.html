@@ -238,7 +238,10 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const iconUrl = (qs) => '/api/icon?' + qs;
 
-  let cfg = null, cats = [], items = {}, catOf = {}, obsInfo = {};
+  let cfg = null, cats = [], items = {}, catOf = {}, obsInfo = {}, audioDevs = { out: [], in: [] };
+  async function loadAudioDevs() {
+    try { audioDevs = await api('/api/audio/devices'); } catch (e) { /* keep the last list */ }
+  }
   let pageId = null, stack = [], sel = null, state = {}, clip = null, openStep = null;
   let knownRev = null, saving = false, pageCfgOpen = false, running = null;
   const openCats = new Set(JSON.parse(localStorage.getItem('nd.open') || '["audio","deck"]'));
@@ -270,6 +273,7 @@
   async function loadCatalog(refresh) {
     const r = await api('/api/catalog' + (refresh ? '?refresh=1' : ''));
     cats = r.categories; obsInfo = r.obs || {};
+    await loadAudioDevs();
     items = {}; catOf = {};
     for (const c of cats) for (const it of c.actions) { items[it.id] = it; catOf[it.id] = c; }
     renderCatalog();
@@ -317,6 +321,7 @@
       case 'timer': case 'stopwatch': case 'dday': case 'note': case 'home': case 'theme': return 'info.' + a.type;
       case 'music': return a.op === 'skip' ? (Number(a.value) < 0 ? 'music.skip_back' : 'music.skip_fwd') : 'music.' + a.op;
       case 'music_open': return 'music.open';
+      case 'audio_device': return a.mode === 'toggle' ? 'audio.switch' : a.mode === 'cycle' ? 'audio.out_cycle' : a.mode === 'menu' ? 'audio.menu' : a.flow === 'in' ? 'audio.in_set' : 'audio.out_set';
       case 'obs': return { record_toggle: 'obs.record', record_pause: 'obs.record_pause', stream_toggle: 'obs.stream', scene: 'obs.scene', mute: 'obs.mute', source: 'obs.source', replay_save: 'obs.replay_save', replay_toggle: 'obs.replay', vcam_toggle: 'obs.vcam' }[a.op];
     }
     return null;
@@ -493,8 +498,13 @@
   }
 
   // ---------- fields ----------
-  function sourceOptions(src, value) {
+  function sourceOptions(src, value, savedName) {
     let opts = [];
+    if (src === 'audio_out' || src === 'audio_in') {
+      opts = (audioDevs[src === 'audio_out' ? 'out' : 'in'] || []).map((d) => [d.id, d.name + (d.connected ? '' : ' (연결 안 됨)')]);
+      if (value && !opts.some((o) => o[0] === value)) opts.unshift([value, (savedName || '저장된 장치') + ' (지금 없음)']);
+      return opts;
+    }
     if (src === 'pages') opts = [['next', '다음 페이지'], ['prev', '이전 페이지'], ...mainPages().map((p) => [p.id, p.name])];
     else if (src === 'obs_scenes') opts = (obsInfo.lists || {}).scenes || [];
     else if (src === 'obs_inputs') opts = (obsInfo.lists || {}).inputs || [];
@@ -517,13 +527,27 @@
         wrap.innerHTML = `<input type="checkbox"${v ? ' checked' : ''}> ${esc(f.label)}`;
         wrap.querySelector('input').onchange = (e) => { a[f.key] = e.target.checked; onChange(f); };
       } else if (f.type === 'select' || f.type === 'source') {
-        const opts = f.type === 'select' ? f.options : sourceOptions(f.source, v);
-        if (f.type === 'source' && !opts.length) {
+        const isDev = f.source === 'audio_out' || f.source === 'audio_in';
+        const opts = [...(f.type === 'select' ? f.options : sourceOptions(f.source, v, a[f.key + '_name']))];
+        if (f.none) opts.unshift(['', f.none]);
+        if (isDev && !opts.length) {
+          wrap.innerHTML = `<span>${esc(f.label)}</span><select disabled><option>장치를 찾지 못했어요</option></select>`;
+        } else if (f.type === 'source' && !opts.length) {
           wrap.innerHTML = `<span>${esc(f.label)}</span><input type="text" value="${esc(v ?? '')}"><div class="hint">${f.source.startsWith('obs') ? 'OBS 에 연결되면 여기서 목록으로 고를 수 있어요. 지금은 이름을 직접 써도 됩니다.' : ''}</div>`;
           wrap.querySelector('input').oninput = (e) => { a[f.key] = e.target.value; onChange(f); };
         } else {
-          wrap.innerHTML = `<span>${esc(f.label)}</span><select>${(v === '' || v == null) && f.type === 'source' ? '<option value="">고르세요…</option>' : ''}${opts.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>${hint}`;
-          wrap.querySelector('select').onchange = (e) => { a[f.key] = e.target.value; onChange(f); };
+          wrap.innerHTML = `<span>${esc(f.label)}</span><select>${(v === '' || v == null) && f.type === 'source' && !f.none ? '<option value="">고르세요…</option>' : ''}${opts.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>${hint}`;
+          wrap.querySelector('select').onchange = (e) => {
+            a[f.key] = e.target.value;
+            if (isDev) {
+              // keep the name too: shown if the device is gone, and used to find it again if its id changes
+              const d = (audioDevs[f.source === 'audio_out' ? 'out' : 'in'] || []).find((x) => x.id === e.target.value);
+              if (d) { a[f.key + '_name'] = d.name; if (f.key === 'device') { a.device_short = d.short; a.device_kind = d.kind; } }
+              else { delete a[f.key + '_name']; if (f.key === 'device') { delete a.device_short; delete a.device_kind; } }
+            }
+            onChange(f);
+          };
+          if (isDev) wrap.querySelector('select').onfocus = () => loadAudioDevs();
         }
       } else if (f.type === 'textarea') {
         wrap.innerHTML = `<span>${esc(f.label)}</span><textarea>${esc(v ?? '')}</textarea>${hint}`;
@@ -577,7 +601,7 @@
   }
 
   // ---------- inspector ----------
-  const QUICK = ['audio.mic', 'audio.vol_up', 'audio.vol_down', 'music.now', 'discord.mute', 'discord.screen', 'obs.record', 'monitor.cpu', 'info.clock', 'info.weather', 'info.timer', 'deck.multi', 'deck.folder', 'hubweb.open', 'system.open'];
+  const QUICK = ['audio.mic', 'audio.vol_up', 'audio.vol_down', 'audio.switch', 'music.now', 'discord.mute', 'discord.screen', 'obs.record', 'monitor.cpu', 'info.clock', 'info.weather', 'info.timer', 'deck.multi', 'deck.folder', 'hubweb.open', 'system.open'];
 
   function renderInspector() {
     const box = $('inspector');
@@ -621,7 +645,7 @@
         <div id="stepsBox"></div>
         <div class="bar">
           ${a.type === 'folder' ? `<button class="btn primary" id="openFolder">${icon('folder')}폴더 열기</button>` : ''}
-          ${!['page', 'folder', 'delay', 'clock', 'calendar', 'dday', 'note', 'home', 'weather'].includes(a.type) ? `<button class="btn" id="testBtn">${icon('play')}눌러보기</button>` : ''}
+          ${!['page', 'folder', 'delay', 'clock', 'calendar', 'dday', 'note', 'home', 'weather'].includes(a.type) && !(a.type === 'audio_device' && a.mode === 'menu') ? `<button class="btn" id="testBtn">${icon('play')}눌러보기</button>` : ''}
           <button class="btn" id="copyBtn">${icon('copy')}복사</button>
           <div class="spacer"></div>
           <button class="btn danger" id="delBtn">${icon('trash')}지우기</button>
