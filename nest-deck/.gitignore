@@ -1,0 +1,5 @@
+.venv/
+config.json
+config.tmp
+icon_cache/
+__pycache__/

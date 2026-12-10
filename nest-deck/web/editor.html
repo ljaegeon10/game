@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nest Deck 편집</title>
+<link rel="stylesheet" href="/deck.css">
+<style>
+  :root {
+    --panel: #14161a;
+    --line: #262a31;
+    --field: #0f1114;
+    --blue: #6e8fff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  }
+  button, input, select { font: inherit; color: inherit; }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    background: rgba(11, 12, 15, .92);
+    backdrop-filter: blur(8px);
+    z-index: 5;
+  }
+  .brand { font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
+  .brand span { color: var(--ink-dim); font-weight: 500; margin-left: 6px; }
+  .hubline { display: flex; align-items: center; gap: 8px; color: var(--ink-dim); }
+  .hubline .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .hubline .dot.ok { background: var(--ok); }
+  .hubline .dot.warn { background: #f5a524; }
+  .spacer { flex: 1; }
+  .saved { color: var(--ink-dim); font-size: 13px; min-width: 60px; text-align: right; }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: #1b1e24;
+    padding: 7px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #23262e; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #0b0c0f; font-weight: 600; }
+  .btn.danger { color: #ff8e92; }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
+    padding: 22px 24px 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) { .wrap { grid-template-columns: 1fr; } }
+
+  .banner {
+    grid-column: 1 / -1;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #2b2410;
+    color: #ffd27a;
+    border: 1px solid #4a3d14;
+  }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .tab {
+    padding: 6px 14px;
+    border-radius: 99px;
+    background: #181a1f;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    color: var(--ink-dim);
+    font-weight: 600;
+  }
+  .tab.on { background: #e6e8ec; color: #0b0c0f; border-color: #e6e8ec; }
+  .tab.drop { outline: 2px dashed var(--blue); }
+
+  .screen {
+    aspect-ratio: 1024 / 600;
+    width: 100%;
+    background: #050607;
+    border-radius: 22px;
+    padding: 14px;
+    box-shadow: 0 0 0 10px #1a1c20, 0 0 0 11px #2a2d33, 0 30px 60px rgba(0, 0, 0, .5);
+    margin: 12px 0 30px;
+  }
+  .screen .deck-grid { height: 100%; --gap: 10px; --radius: 14px; }
+  .screen .key { cursor: pointer; touch-action: auto; }
+  .screen .key.empty { color: #3a3f48; }
+  .screen .key.empty:hover { color: var(--ink-dim); box-shadow: inset 0 0 0 1px #3a3f48; }
+  .screen .key.empty svg { width: 28%; height: 28%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .screen .key.sel { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .screen .key.over { outline: 3px dashed var(--blue); outline-offset: 2px; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .card + .card { margin-top: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 14px; }
+  .card h2 small { color: var(--ink-dim); font-weight: 400; margin-left: 6px; }
+
+  label.f { display: block; margin-bottom: 14px; }
+  label.f > span { display: block; color: var(--ink-dim); font-size: 13px; margin-bottom: 5px; }
+  input[type=text], input[type=number], select {
+    width: 100%;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 8px 10px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--blue); }
+  .hint { color: var(--ink-dim); font-size: 12.5px; margin-top: 5px; line-height: 1.5; }
+  .hint code { background: #1d2026; padding: 1px 5px; border-radius: 5px; font-size: 12px; color: #c9cdd4; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .row > .btn { flex: none; }
+
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sw {
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer;
+    border: 2px solid transparent;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+  }
+  .sw.on { border-color: #fff; }
+  .sw.none { background: linear-gradient(135deg, #24272e 45%, #ff6b70 47%, #ff6b70 53%, #24272e 55%); }
+
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .preset {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #1a1c21;
+    cursor: pointer;
+    text-align: left;
+  }
+  .preset:hover { border-color: var(--blue); }
+  .preset svg { width: 18px; height: 18px; flex: none; fill: none; stroke: #cfd4dc; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .actions { display: flex; gap: 8px; margin-top: 18px; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; margin-bottom: 8px; }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 7px; cursor: pointer; color: var(--ink-dim); }
+  .seg button.on { background: #23262e; color: var(--ink); }
+  .rec.on { border-color: #ff6b70; color: #ff8e92; }
+
+  .devices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .url { font-family: Consolas, monospace; font-size: 12.5px; word-break: break-all; color: #c9cdd4; background: var(--field); padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); }
+  .check { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; cursor: pointer; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .muted { color: var(--ink-dim); }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">Nest Deck<span>버튼 편집</span></div>
+  <div class="hubline"><i class="dot" id="hubDot"></i><span id="hubText">허브 확인 중…</span></div>
+  <div class="spacer"></div>
+  <div class="saved" id="saved"></div>
+  <button class="btn primary" id="castBtn">허브에 띄우기</button>
+</div>
+
+<div class="wrap">
+  <div id="banner" class="banner" hidden></div>
+  <section>
+    <div class="tabs" id="tabs"></div>
+    <div class="screen"><div class="deck-grid" id="grid"></div></div>
+
+    <div class="card">
+      <h2>설정</h2>
+      <div class="grid2">
+        <label class="f"><span>가로 칸 수</span><select id="cols"></select></label>
+        <label class="f"><span>세로 칸 수</span><select id="rows"></select></label>
+      </div>
+      <label class="f"><span>네스트 허브 이름</span>
+        <div class="row"><input type="text" id="hubName" placeholder="비우면 처음 찾은 네스트 허브"><button class="btn" id="findBtn">찾기</button></div>
+        <div class="devices" id="devices"></div>
+        <div class="hint">구글 홈 앱에 보이는 기기 이름입니다. 허브가 하나면 비워 둬도 됩니다.</div>
+      </label>
+      <label class="check"><input type="checkbox" id="autoCast"> 허브에 패널을 자동으로 띄우고, 꺼지면 다시 띄우기</label>
+      <label class="f"><span>폰 · 태블릿에서 쓰려면 이 주소를 여세요 (같은 와이파이)</span>
+        <div class="row"><div class="url" id="panelUrl"></div><button class="btn small" id="copyBtn">복사</button></div>
+      </label>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card" id="inspector"></div>
+    <div class="card">
+      <h2>앱 빨리 추가하기</h2>
+      <div class="hint" style="font-size:13px">바탕화면이나 시작 메뉴의 앱 아이콘(바로가기)을 Nest Deck 폴더의 <code>add_app.bat</code> 파일 위로 끌어다 놓으면 빈 칸에 버튼이 생깁니다. 여러 개를 한 번에 놓아도 됩니다.</div>
+    </div>
+  </aside>
+</div>
+
+<script src="/deck.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = Deck.esc;
+  let cfg = null, page = 0, sel = null, state = {}, knownRev = null, saving = false;
+
+  // ---------- server ----------
+  async function api(path, body) {
+    const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.status);
+    return data;
+  }
+
+  let saveTimer;
+  function save() {
+    $('saved').textContent = '저장 중…';
+    saving = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      try {
+        const body = JSON.parse(JSON.stringify(cfg, (k, v) => (k.startsWith('_') ? undefined : v)));
+        delete body.panel_url; delete body.platform;
+        const r = await api('/api/config', body);
+        knownRev = r.rev;
+        $('saved').textContent = '저장됨';
+      } catch (e) { $('saved').textContent = '저장 실패: ' + e.message; }
+      saving = false;
+    }, 400);
+  }
+
+  // ---------- helpers ----------
+  const size = () => cfg.columns * cfg.rows;
+  const buttons = () => cfg.pages[page].buttons;
+  function pad(p) { while (p.buttons.length < size()) p.buttons.push(null); }
+
+  function relayout(oldCols, oldRows) {
+    // keep each button at the same row/column; what no longer fits goes to the first free slot
+    for (const p of cfg.pages) {
+      const old = p.buttons, keep = new Array(size()).fill(null), spill = [];
+      old.forEach((b, i) => {
+        if (!b) return;
+        const r = Math.floor(i / oldCols), c = i % oldCols;
+        if (i < oldCols * oldRows && r < cfg.rows && c < cfg.columns) keep[r * cfg.columns + c] = b;
+        else spill.push(b);
+      });
+      for (const b of spill) {
+        const free = keep.indexOf(null);
+        if (free >= 0) keep[free] = b; else keep.push(b);
+      }
+      p.buttons = keep;
+    }
+    // anything beyond the grid moves onto new pages
+    const extra = [];
+    for (const p of cfg.pages) { extra.push(...p.buttons.slice(size()).filter(Boolean)); p.buttons = p.buttons.slice(0, size()); }
+    while (extra.length) {
+      const chunk = extra.splice(0, size());
+      const p = { name: '페이지 ' + (cfg.pages.length + 1), buttons: chunk };
+      pad(p); cfg.pages.push(p);
+    }
+  }
+
+  // ---------- render ----------
+  function render() {
+    renderTabs();
+    renderGrid();
+    renderInspector();
+  }
+
+  function renderTabs() {
+    $('tabs').innerHTML = cfg.pages.map((p, i) =>
+      `<div class="tab${i === page ? ' on' : ''}" data-p="${i}" title="두 번 눌러 이름 바꾸기">${esc(p.name)}</div>`).join('')
+      + `<button class="btn small" id="addPage">+ 페이지</button>`
+      + (cfg.pages.length > 1 ? `<button class="btn small danger" id="delPage">이 페이지 삭제</button>` : '');
+    $('tabs').querySelectorAll('.tab').forEach((t) => {
+      t.onclick = () => { page = +t.dataset.p; sel = null; render(); };
+      t.ondblclick = () => {
+        const name = prompt('페이지 이름', cfg.pages[+t.dataset.p].name);
+        if (name) { cfg.pages[+t.dataset.p].name = name.trim(); save(); renderTabs(); }
+      };
+      t.ondragover = (e) => { e.preventDefault(); t.classList.add('drop'); };
+      t.ondragleave = () => t.classList.remove('drop');
+      t.ondrop = (e) => {
+        e.preventDefault(); t.classList.remove('drop');
+        const from = +e.dataTransfer.getData('text/plain'), to = +t.dataset.p;
+        if (to === page || isNaN(from)) return;
+        const free = cfg.pages[to].buttons.indexOf(null);
+        if (free < 0) { alert('그 페이지에 빈 칸이 없어요'); return; }
+        cfg.pages[to].buttons[free] = buttons()[from];
+        buttons()[from] = null;
+        sel = null; save(); render();
+      };
+    });
+    $('addPage').onclick = () => {
+      const p = { name: '페이지 ' + (cfg.pages.length + 1), buttons: [] };
+      pad(p); cfg.pages.push(p); page = cfg.pages.length - 1; sel = null; save(); render();
+    };
+    if ($('delPage')) $('delPage').onclick = () => {
+      const n = buttons().filter(Boolean).length;
+      if (n && !confirm(`'${cfg.pages[page].name}' 페이지와 버튼 ${n}개를 지울까요?`)) return;
+      cfg.pages.splice(page, 1); page = Math.max(0, page - 1); sel = null; save(); render();
+    };
+  }
+
+  function renderGrid() {
+    const g = $('grid');
+    g.style.setProperty('--cols', cfg.columns);
+    g.style.setProperty('--rows', cfg.rows);
+    g.innerHTML = '';
+    for (let i = 0; i < size(); i++) {
+      const el = document.createElement('div');
+      Deck.renderKey(el, buttons()[i], { state, iconUrl: (t) => '/api/icon?t=' + encodeURIComponent(t), emptyHTML: Deck.svg('plus') });
+      if (i === sel) el.classList.add('sel');
+      el.onclick = () => { sel = i; renderGrid(); renderInspector(); };
+      el.draggable = !!buttons()[i];
+      el.ondragstart = (e) => { e.dataTransfer.setData('text/plain', String(i)); };
+      el.ondragover = (e) => { e.preventDefault(); el.classList.add('over'); };
+      el.ondragleave = () => el.classList.remove('over');
+      el.ondrop = (e) => {
+        e.preventDefault();
+        const from = +e.dataTransfer.getData('text/plain');
+        if (isNaN(from) || from === i) return renderGrid();
+        const b = buttons();
+        [b[from], b[i]] = [b[i], b[from]];
+        sel = i; save(); render();
+      };
+      g.appendChild(el);
+    }
+  }
+
+  // ---------- inspector ----------
+  const PRESETS = [
+    ['mic', '마이크 켜기/끄기', { label: '마이크', action: { type: 'mic_toggle' } }],
+    ['vol', '소리 끄기/켜기', { label: '소리 끄기', action: { type: 'mute_toggle' } }],
+    ['volUp', '볼륨 올리기', { label: '볼륨 +', action: { type: 'volume', step: 5 } }],
+    ['volDown', '볼륨 내리기', { label: '볼륨 -', action: { type: 'volume', step: -5 } }],
+    ['playPause', '재생 / 정지', { label: '재생 / 정지', action: { type: 'media', key: 'play_pause' } }],
+    ['next', '다음 곡', { label: '다음 곡', action: { type: 'media', key: 'next' } }],
+    ['prev', '이전 곡', { label: '이전 곡', action: { type: 'media', key: 'prev' } }],
+    ['app', '앱 열기', { label: '', icon: 'auto', action: { type: 'open', target: '' } }],
+    ['globe', '웹사이트 열기', { label: '', action: { type: 'open', target: 'https://' } }],
+    ['keyboard', '단축키', { label: '', action: { type: 'hotkey', keys: '' } }],
+    ['layers', '다음 페이지', { label: '다음 페이지', action: { type: 'page', page: 'next' } }],
+    ['moon', '덱 잠시 숨기기', { label: '덱 숨기기', action: { type: 'pause_cast', minutes: 30 } }],
+  ];
+
+  function renderInspector() {
+    const box = $('inspector');
+    if (sel === null) {
+      box.innerHTML = `<h2>버튼 고르기</h2><div class="muted">왼쪽 화면에서 칸을 누르면 여기서 버튼을 만들거나 고칠 수 있어요.<br><br>버튼을 끌어서 다른 칸이나 페이지 탭 위에 놓으면 자리가 바뀝니다.</div>`;
+      return;
+    }
+    const b = buttons()[sel];
+    if (!b) {
+      box.innerHTML = `<h2>${sel + 1}번 칸<small>비어 있음</small></h2><div class="presets">`
+        + PRESETS.map(([ic, name], k) => `<button class="preset" data-k="${k}">${Deck.svg(ic)}${esc(name)}</button>`).join('')
+        + `</div>`;
+      box.querySelectorAll('.preset').forEach((p) => p.onclick = () => {
+        buttons()[sel] = JSON.parse(JSON.stringify(PRESETS[+p.dataset.k][2]));
+        save(); renderGrid(); renderInspector();
+        const first = box.querySelector('[data-focus]');
+        if (first) first.focus();
+      });
+      return;
+    }
+
+    const a = b.action;
+    const typeOpts = Object.entries(Deck.TYPES).map(([k, v]) => `<option value="${k}"${k === a.type ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
+    let fields = '';
+    if (a.type === 'open') {
+      fields = `
+        <label class="f"><span>열 대상</span><input type="text" data-a="target" data-focus value="${esc(a.target)}" placeholder="C:\\Program Files\\...\\app.exe">
+          <div class="hint">앱 경로(<code>.exe</code>), 바로가기(<code>.lnk</code>), 폴더, 파일, 웹 주소(<code>https://...</code>), <code>discord://</code> 같은 앱 링크 모두 됩니다. 등록된 앱은 <code>chrome.exe</code> 처럼 이름만 써도 돼요.<br>경로 찾기: 파일 탐색기에서 파일을 <b>Shift + 오른쪽 클릭 → 경로로 복사</b></div></label>
+        <label class="f"><span>추가 인수 (보통 비워 둠)</span><input type="text" data-a="args" value="${esc(a.args || '')}"></label>`;
+    } else if (a.type === 'hotkey') {
+      fields = `
+        <label class="f"><span>누를 키</span><div class="row"><input type="text" data-a="keys" data-focus value="${esc(a.keys)}" placeholder="ctrl+shift+m"><button class="btn rec" id="rec">직접 누르기</button></div>
+          <div class="hint"><code>ctrl</code> <code>shift</code> <code>alt</code> <code>win</code> 와 키 이름을 <code>+</code>로 이어서 씁니다. 예: <code>ctrl+shift+m</code>, <code>win+shift+s</code>, <code>alt+f4</code>, <code>f13</code><br>Win 키 조합은 '직접 누르기'로 안 잡히니 글자로 써 주세요. 단축키는 지금 앞에 떠 있는 창으로 가고, 디스코드처럼 전역 단축키를 지원하는 앱은 어디서든 먹힙니다.</div></label>`;
+    } else if (a.type === 'volume') {
+      const fixed = a.set !== undefined && a.set !== '' && a.set !== null;
+      fields = `
+        <div class="seg"><button data-vmode="step" class="${fixed ? '' : 'on'}">조금씩 올리고 내리기</button><button data-vmode="set" class="${fixed ? 'on' : ''}">정해진 값으로</button></div>
+        ${fixed
+          ? `<label class="f"><span>볼륨 (0–100)</span><input type="number" min="0" max="100" data-a="set" data-num value="${esc(a.set)}"></label>`
+          : `<label class="f"><span>한 번 누를 때 (내리려면 음수)</span><input type="number" min="-50" max="50" data-a="step" data-num value="${esc(a.step ?? 5)}"></label>`}`;
+    } else if (a.type === 'media') {
+      const keys = { play_pause: '재생 / 일시정지', next: '다음 곡', prev: '이전 곡', stop: '정지' };
+      fields = `<label class="f"><span>키</span><select data-a="key">${Object.entries(keys).map(([k, v]) => `<option value="${k}"${k === a.key ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
+    } else if (a.type === 'page') {
+      const opts = [['next', '다음 페이지'], ['prev', '이전 페이지'], ...cfg.pages.map((p, i) => [String(i), p.name])];
+      fields = `<label class="f"><span>갈 곳</span><select data-a="page">${opts.map(([k, v]) => `<option value="${k}"${String(a.page) === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
+    } else if (a.type === 'pause_cast') {
+      fields = `<label class="f"><span>숨길 시간 (분)</span><input type="number" min="1" max="1440" data-a="minutes" data-num value="${esc(a.minutes ?? 30)}">
+        <div class="hint">허브에서 덱을 내리고 평소 화면(사진 액자 등)으로 돌아갑니다. 시간이 지나면 다시 뜨고, PC 편집 화면의 '허브에 띄우기'로 바로 다시 띄울 수도 있어요.</div></label>`;
+    } else if (a.type.startsWith('mic')) {
+      fields = `<div class="hint" style="margin-bottom:14px">윈도우에 연결된 마이크를 모두 끄거나 켭니다. 디스코드·줌·게임 어디서든 소리가 안 나가요. 꺼져 있으면 버튼이 빨갛게 바뀝니다.</div>`;
+    }
+
+    const colors = `<div class="sw none${b.color ? '' : ' on'}" data-c="" title="기본"></div>`
+      + Object.entries(Deck.COLORS).map(([k, v]) => `<div class="sw${b.color === k ? ' on' : ''}" data-c="${k}" style="background:${v}"></div>`).join('');
+
+    box.innerHTML = `
+      <h2>${sel + 1}번 칸</h2>
+      <label class="f"><span>이름</span><input type="text" data-b="label" value="${esc(b.label)}" ${a.type === 'open' || a.type === 'hotkey' ? '' : 'data-focus'}></label>
+      <label class="f"><span>하는 일</span><select id="type">${typeOpts}</select></label>
+      ${fields}
+      <label class="f"><span>아이콘</span><input type="text" data-b="icon" value="${esc(b.icon || '')}" placeholder="비우면 기본 아이콘">
+        <div class="hint">이모지(🎮 🎧 📁)를 넣거나, <code>auto</code> 로 두면 앱 아이콘을 자동으로 가져옵니다.</div></label>
+      <label class="f"><span>색</span><div class="swatches">${colors}</div></label>
+      <div class="actions"><button class="btn" id="testBtn">눌러보기</button><div class="spacer"></div><button class="btn danger" id="delBtn">버튼 지우기</button></div>`;
+
+    box.querySelectorAll('[data-b]').forEach((inp) => inp.oninput = () => {
+      const v = inp.value;
+      if (v) b[inp.dataset.b] = v; else delete b[inp.dataset.b];
+      save(); renderGrid();
+    });
+    box.querySelectorAll('[data-a]').forEach((inp) => {
+      const ev = inp.tagName === 'SELECT' ? 'onchange' : 'oninput';
+      inp[ev] = () => {
+        let v = inp.value;
+        if (inp.dataset.num !== undefined) v = v === '' ? '' : Number(v);
+        if (a.type === 'page' && /^\d+$/.test(v)) v = Number(v);
+        a[inp.dataset.a] = v;
+        if (a.type === 'open' && inp.dataset.a === 'target') {
+          // suggest a name from the path while the user hasn't typed one
+          const name = String(v).replace(/[\\/]+$/, '').split(/[\\/]/).pop().replace(/\.(exe|lnk|url|bat|cmd)$/i, '');
+          if (!b.label || b._auto) { b.label = Deck.isUrl(v) ? (v.replace(/^[a-z]+:\/\/(www\.)?/i, '').split(/[/?#]/)[0]) : name; b._auto = true; box.querySelector('[data-b=label]').value = b.label; }
+        }
+        save(); renderGrid();
+      };
+    });
+    const labelInput = box.querySelector('[data-b=label]');
+    labelInput.addEventListener('input', () => { delete b._auto; });
+
+    $('type').onchange = () => {
+      const t = $('type').value;
+      const defaults = { volume: { step: 5 }, media: { key: 'play_pause' }, open: { target: '' }, hotkey: { keys: '' }, page: { page: 'next' }, pause_cast: { minutes: 30 } };
+      b.action = { type: t, ...(defaults[t] || {}) };
+      save(); renderGrid(); renderInspector();
+    };
+    box.querySelectorAll('[data-vmode]').forEach((s) => s.onclick = () => {
+      if (s.dataset.vmode === 'set') { delete a.step; a.set = 50; } else { delete a.set; a.step = 5; }
+      save(); renderGrid(); renderInspector();
+    });
+    box.querySelectorAll('.sw').forEach((s) => s.onclick = () => {
+      if (s.dataset.c) b.color = s.dataset.c; else delete b.color;
+      save(); renderGrid(); renderInspector();
+    });
+    $('delBtn').onclick = () => { buttons()[sel] = null; save(); renderGrid(); renderInspector(); };
+    $('testBtn').onclick = async () => {
+      if (a.type === 'page') return;
+      const t = $('testBtn');
+      try {
+        const r = await api('/api/press', { action: a });
+        if (r.state) { state = r.state; renderGrid(); }
+        t.textContent = r.ok ? '됐어요 ✓' : ('실패: ' + r.error);
+      } catch (e) { t.textContent = '실패: ' + e.message; }
+      setTimeout(() => { t.textContent = '눌러보기'; }, 2200);
+    };
+
+    const rec = $('rec');
+    if (rec) rec.onclick = () => {
+      rec.classList.add('on'); rec.textContent = '키를 누르세요…';
+      const input = box.querySelector('[data-a=keys]');
+      const onKey = (e) => {
+        e.preventDefault();
+        if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+        const mods = [e.ctrlKey && 'ctrl', e.shiftKey && 'shift', e.altKey && 'alt', e.metaKey && 'win'].filter(Boolean);
+        let k = e.code;
+        k = k.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad(\d)$/, 'num$1').replace(/^Arrow/, '').toLowerCase();
+        const map = { escape: 'esc', pageup: 'pageup', pagedown: 'pagedown', minus: '-', equal: '=', comma: ',', period: '.', slash: '/', semicolon: ';', quote: "'", bracketleft: '[', bracketright: ']', backslash: '\\', backquote: '`', printscreen: 'printscreen', contextmenu: 'apps' };
+        k = map[k] || k;
+        a.keys = [...mods, k].join('+');
+        input.value = a.keys;
+        if (!b.label) { b.label = a.keys; box.querySelector('[data-b=label]').value = b.label; }
+        window.removeEventListener('keydown', onKey, true);
+        rec.classList.remove('on'); rec.textContent = '직접 누르기';
+        save(); renderGrid();
+      };
+      window.addEventListener('keydown', onKey, true);
+    };
+  }
+
+  // ---------- settings ----------
+  function renderSettings() {
+    $('cols').innerHTML = [2, 3, 4, 5, 6, 7, 8].map((n) => `<option${n === cfg.columns ? ' selected' : ''}>${n}</option>`).join('');
+    $('rows').innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<option${n === cfg.rows ? ' selected' : ''}>${n}</option>`).join('');
+    $('hubName').value = cfg.hub_name || '';
+    $('autoCast').checked = cfg.auto_cast !== false;
+    $('panelUrl').textContent = cfg.panel_url || '';
+    if (cfg.platform && cfg.platform !== 'win32') {
+      $('banner').hidden = false;
+      $('banner').textContent = '지금은 Windows가 아닌 곳에서 실행 중이라 버튼이 실제로 동작하지 않는 테스트 모드입니다.';
+    }
+  }
+  const resize = () => {
+    const oc = cfg.columns, or = cfg.rows;
+    cfg.columns = +$('cols').value; cfg.rows = +$('rows').value;
+    relayout(oc, or); sel = null; save(); render();
+  };
+  $('cols').onchange = resize;
+  $('rows').onchange = resize;
+  $('hubName').oninput = () => { cfg.hub_name = $('hubName').value.trim(); save(); };
+  $('autoCast').onchange = () => { cfg.auto_cast = $('autoCast').checked; save(); };
+  $('copyBtn').onclick = () => { navigator.clipboard.writeText(cfg.panel_url || ''); $('copyBtn').textContent = '복사됨'; setTimeout(() => $('copyBtn').textContent = '복사', 1500); };
+  $('findBtn').onclick = async () => {
+    const f = $('findBtn'); f.textContent = '찾는 중…'; f.disabled = true;
+    try {
+      const { devices } = await api('/api/devices');
+      $('devices').innerHTML = devices.length ? devices.map((d) =>
+        `<button class="btn small" data-n="${esc(d.name)}">${esc(d.name)} <span class="muted">· ${esc(d.model || '')}</span></button>`).join('')
+        : '<span class="muted">같은 와이파이에서 기기를 못 찾았어요. 방화벽에서 Python 을 허용했는지 확인하세요.</span>';
+      $('devices').querySelectorAll('[data-n]').forEach((d) => d.onclick = () => { $('hubName').value = d.dataset.n; cfg.hub_name = d.dataset.n; save(); });
+    } catch (e) { $('devices').textContent = '실패: ' + e.message; }
+    f.textContent = '찾기'; f.disabled = false;
+  };
+  $('castBtn').onclick = async () => {
+    await api('/api/cast', {}); $('castBtn').textContent = '보냈어요';
+    setTimeout(() => $('castBtn').textContent = '허브에 띄우기', 1500); setTimeout(pollState, 1500);
+  };
+
+  async function pollState() {
+    try {
+      const s = await api('/api/state');
+      const changed = s.mic_muted !== state.mic_muted || s.volume !== state.volume || s.muted !== state.muted;
+      state = s;
+      if (knownRev === null) knownRev = s.rev;
+      if (s.rev !== knownRev && !saving) {
+        // config changed outside the editor (add_app.bat or a hand edit)
+        knownRev = s.rev;
+        const keepUrl = cfg.panel_url, keepPlat = cfg.platform;
+        cfg = await api('/api/config');
+        cfg.panel_url = cfg.panel_url || keepUrl; cfg.platform = cfg.platform || keepPlat;
+        page = Math.min(page, cfg.pages.length - 1); sel = null;
+        renderSettings(); render();
+      } else if (changed && cfg) renderGrid();
+      const h = s.hub || {};
+      $('hubText').textContent = (h.name ? h.name + ' · ' : '') + (h.status || '');
+      $('hubDot').className = 'dot ' + (/표시 중/.test(h.status) ? 'ok' : /찾지|오류|꺼짐/.test(h.status) ? '' : 'warn');
+    } catch (e) { $('hubText').textContent = 'Nest Deck 프로그램이 꺼져 있어요'; $('hubDot').className = 'dot'; }
+  }
+
+  (async () => {
+    cfg = await api('/api/config');
+    renderSettings();
+    render();
+    pollState();
+    setInterval(pollState, 3000);
+  })();
+})();
+</script>
+</body>
+</html>

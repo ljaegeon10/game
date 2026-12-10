@@ -1,0 +1,39 @@
+{
+  "port": 8790,
+  "hub_name": "",
+  "auto_cast": true,
+  "pc_ip": "",
+  "columns": 5,
+  "rows": 3,
+  "pages": [
+    {
+      "name": "메인",
+      "buttons": [
+        { "label": "마이크", "action": { "type": "mic_toggle" } },
+        { "label": "볼륨 -", "action": { "type": "volume", "step": -5 } },
+        { "label": "볼륨 +", "action": { "type": "volume", "step": 5 } },
+        { "label": "소리 끄기", "action": { "type": "mute_toggle" } },
+        { "label": "재생 / 정지", "action": { "type": "media", "key": "play_pause" } },
+
+        { "label": "이전 곡", "action": { "type": "media", "key": "prev" } },
+        { "label": "다음 곡", "action": { "type": "media", "key": "next" } },
+        { "label": "크롬", "icon": "auto", "action": { "type": "open", "target": "chrome.exe" } },
+        { "label": "파일 탐색기", "icon": "auto", "action": { "type": "open", "target": "explorer.exe" } },
+        { "label": "계산기", "icon": "auto", "action": { "type": "open", "target": "calc.exe" } },
+
+        { "label": "디스코드 음소거", "color": "purple", "action": { "type": "hotkey", "keys": "ctrl+shift+m" } },
+        { "label": "캡처", "action": { "type": "hotkey", "keys": "win+shift+s" } },
+        { "label": "바탕화면", "action": { "type": "hotkey", "keys": "win+d" } },
+        { "label": "작업 관리자", "action": { "type": "hotkey", "keys": "ctrl+shift+esc" } },
+        { "label": "덱 숨기기", "action": { "type": "pause_cast", "minutes": 30 } }
+      ]
+    },
+    {
+      "name": "앱",
+      "buttons": [
+        { "label": "유튜브", "color": "red", "action": { "type": "open", "target": "https://www.youtube.com" } },
+        { "label": "다운로드 폴더", "icon": "📁", "action": { "type": "open", "target": "%USERPROFILE%\\Downloads" } }
+      ]
+    }
+  ]
+}
