@@ -9,6 +9,10 @@ PC에서 작은 프로그램을 켜 두면 네스트 허브 화면에 버튼판�
       └──────── 버튼 누름 (같은 와이파이) ──────┘
 ```
 
+## 받기
+
+**[nest-deck.zip 내려받기](https://github.com/ljaegeon10/game/raw/claude/exciting-galileo-ngr0xr/downloads/nest-deck.zip)**를 받아 원하는 곳에 압축을 풉니다.
+
 ## 처음 실행
 
 1. Python 3.10 이상을 설치합니다 (https://www.python.org/downloads/, 설치할 때 **Add python.exe to PATH** 체크).
