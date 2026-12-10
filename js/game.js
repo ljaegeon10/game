@@ -512,7 +512,25 @@ function fmtTime(ms) {
   return `${m}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
 }
 
+/* 게임 라이브러리(ljaegeon10.github.io)에서 STEMRUSH 계정으로 로그인해 두면, 기록은 브라우저가 아니라
+   서버의 계정 파일(game_saves/<계정>/well.json)에 저장됩니다 (records.js). 로그인 전 기록은 이 브라우저에
+   있다가 로그인하면 계정으로 옮겨집니다. 파일 하나로 여는 판(dist)처럼 그 파일을 못 부르면 예전처럼 이 기기에만. */
+let wellRec = null;
+const cleanTimes = (a) => (Array.isArray(a) ? a : []).filter(n => typeof n === 'number' && n > 0);
+(async () => {
+  try {
+    const { makeRecords } = await import('https://ljaegeon10.github.io/records.js');
+    const here = (() => { try { return cleanTimes(JSON.parse(localStorage.getItem(REC_KEY))); } catch (e) { return []; } })();
+    if (here.length && localStorage.getItem('records.well') === null) localStorage.setItem('records.well', JSON.stringify({ times: here }));
+    localStorage.removeItem(REC_KEY);
+    wellRec = makeRecords('well', {
+      empty: () => ({ times: [] }),
+      merge: (c, h) => ({ times: [...new Set(cleanTimes(c && c.times).concat(cleanTimes(h && h.times)))].sort((x, y) => x - y).slice(0, REC_MAX) }),
+    });
+  } catch (e) { /* 이 기기에만 */ }
+})();
 function loadRecords() {
+  if (wellRec) return cleanTimes(wellRec.data.times);
   try {
     const v = JSON.parse(localStorage.getItem(REC_KEY));
     return Array.isArray(v) ? v.filter(n => typeof n === 'number') : [];
@@ -521,6 +539,7 @@ function loadRecords() {
 function saveRecord(ms) {
   const list = loadRecords().concat(ms).sort((a, b) => a - b).slice(0, REC_MAX);
   memRecords = list;
+  if (wellRec) { wellRec.save({ times: list }); return list; }
   try { localStorage.setItem(REC_KEY, JSON.stringify(list)); } catch (e) {}
   return list;
 }
@@ -7016,7 +7035,7 @@ window.__game = { part2: () => part2Scene, forest3d: () => forestScene, beginFor
                   killBoss, MORPH_PRE, AD, AD_DONE,
                   taRoute, wreckLevel, wreckStep, devJump, openDevPanel, devKillAll, opT, beginDoze, DOZE_AFTER,
                   bot: () => ({ W, H, TS, CAM, TOUCH, mouse, doorCenter, onConfirm, runTime }),   // 타임어택 자동 플레이 봇(기록 분석)용
-                  clearRecords: () => { memRecords = []; try { localStorage.removeItem(REC_KEY); } catch (e) {} } };
+                  clearRecords: () => { memRecords = []; if (wellRec) wellRec.save({ times: [] }); try { localStorage.removeItem(REC_KEY); } catch (e) {} } };
 
 /* 소리가 안 나는데 원인을 알 수 없는 상황(브라우저/삽입된 환경이
    오디오를 막고 있는 경우)을 위한 안내. 실제로 상호작용을 시작한
